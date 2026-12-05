@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.12</title>
+<title>Direcshot - ディレクショット - v1.1.13</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.12';
+const VERSION = '1.1.13';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -2056,7 +2056,11 @@ function enemyStdRender(e, res, normalTex, e1Style) {
       case ENEMY_PROPERTY_NORMAL: enemyDrawTex(e, res, normalTex); break;
       case ENEMY_PROPERTY_1: enemyDrawTex(e, res, ENEMY_LESSER); break;
       case ENEMY_PROPERTY_2: enemyDrawTex(e, res, ENEMY_MIDDLE); break;
-      case ENEMY_PROPERTY_3: if (e1Style) break; enemyDrawTex(e, res, normalTex); break;
+      case ENEMY_PROPERTY_3:
+        // v1.1.13：原作では Enemy1 の PROPERTY_3（Stage2 の動かない障害物）は描かれず、見えない当たり判定だけがあった。
+        // 当たり判定（半径 m_size、体力が減ると小さくなる）と同じ大きさで Middle.png を描く
+        if (e1Style) { const w = Math.max(res.GetEnemyWidth(ENEMY_MIDDLE), res.GetEnemyHeight(ENEMY_MIDDLE)) || 100; DrawRotaGraph2(I(e.m_position.x) - g_worldPos.x, I(e.m_position.y) - g_worldPos.y, idiv(res.GetEnemyHeight(ENEMY_MIDDLE), 2), idiv(res.GetEnemyWidth(ENEMY_MIDDLE), 2), e.m_size * 2 / w, e.m_angle, res.GetEnemyTexture(ENEMY_MIDDLE), true, false); break; }
+        enemyDrawTex(e, res, normalTex); break;
       case ENEMY_PROPERTY_4: enemyDrawTex(e, res, e1Style ? ENEMY_MIDDLE : normalTex); break;
       default: enemyDrawTex(e, res, normalTex); break;
     }
@@ -2552,7 +2556,7 @@ class EnemyManagerTask extends Task {
     this.m_enemyDatalist = []; this.m_bonusZoneDatalist = []; this.m_worldSpeedDatalist = []; this.m_itemDatalist = [];
     // 原作（TOGO版）はチュートリアル（ReadStageData1）を飛ばして Stage1（ReadStageData2）から始まる並び。
     // ブラウザー版のチュートリアルでは ReadStageData1 → Stage1 の順に読み込む。
-    if (STAGE2_CHECK && !g_tutorialMode) { this.ReadStageData3(); } // v1.1.11 チェック用
+    if (STAGE2_CHECK && !g_tutorialMode) { this.ReadStageData3(); g_autoCautions = []; for (const d of this.m_enemyDatalist) if (d.number >= 0) d._autoCaution = true; } // v1.1.11 チェック用（v1.1.13：全部の敵に＜！＞を自動で出す）
     else if (g_tutorialMode) { this.ReadStageData1(); this.AddNextStageData(); this.ReadStageData2(); this.AddNextStageData(); this.ReadStageData3(); }
     else { this.ReadStageData2(); this.AddNextStageData(); this.ReadStageData1(); this.AddNextStageData(); this.ReadStageData3(); }
     this.m_pattern = 0; this.m_startedCount = GetNowCount(); this.m_nowCount = 0; EnemyManagerTask.m_elapsedCount = 0; EnemyManagerTask.m_clearCount = 0; this.m_pauseCount = 0;
@@ -2581,6 +2585,7 @@ class EnemyManagerTask extends Task {
     if (g_changeTime !== -1) { M.m_elapsedCount = g_changeTime; g_changeTime = -1; }
     if (Enemy.GetEnemyTotal() === 0 && GetStopTimeFlag() && PlayerCannon.GetPlayerStopFlag()) { PlayerCannon.ForcingPlayer(PlayerCannon.PLAYER_START); SetStopTimeFlag(false); }
     const EL = this.m_enemyDatalist;
+    autoCautions(EL, this.m_enemyDataIt, M.m_elapsedCount);
     while (this.m_enemyDataIt < EL.length) {
       const d = EL[this.m_enemyDataIt];
       if (d.time < M.m_elapsedCount) {
@@ -3009,15 +3014,15 @@ EnemyManagerTask.prototype.ReadStageData3 = function () {
  this.AddEnemyDataListRelPos( 74600, MIDDLE_BOSS2, 420, 640, 9, TOP_MAX_SPD, ENEMY_PROPERTY_2);
  this.AddEnemyDataListRelPos( 75600, MIDDLE_BOSS2, 120, 640, 9, TOP_MAX_SPD, ENEMY_PROPERTY_2);
  this.AddEnemyDataListRelPos( 75600, MIDDLE_BOSS2, 520, 640, 9, TOP_MAX_SPD, ENEMY_PROPERTY_2);
- this.AddEnemyDataListAbsPos( 81100, ENEMY_SHOT, 580, -13200, 5, LEFT_MID_SPD, ENEMY_PROPERTY_1);
- this.AddEnemyDataListAbsPos( 82100, ENEMY_SHOT, 480, -13400, 5, LEFT_MID_SPD, ENEMY_PROPERTY_1);
- this.AddEnemyDataListAbsPos( 84100, ENEMY_SHOT, 320, -13700, 3, BOT_LOW_SPD, ENEMY_PROPERTY_1);
- this.AddEnemyDataListAbsPos( 86800, ENEMY_SHOT, 60, -14200, 5, RIGHT_MID_SPD, ENEMY_PROPERTY_1);
- this.AddEnemyDataListAbsPos( 87600, ENEMY_SHOT, 160, -14400, 5, RIGHT_MID_SPD, ENEMY_PROPERTY_1);
- this.AddEnemyDataListAbsPos( 89100, ENEMY_SHOT, 320, -14700, 3, BOT_LOW_SPD, ENEMY_PROPERTY_1);
- this.AddEnemyDataListAbsPos( 92000, ENEMY_SHOT, 320, -15300, 8, SPECIAL1, ENEMY_PROPERTY_1);
- this.AddEnemyDataListAbsPos( 95000, ENEMY_SHOT, 320, -15800, 8, SPECIAL2, ENEMY_PROPERTY_1);
- this.AddEnemyDataListAbsPos( 99000, ENEMY_STRAIGHT, 320, -16500, 20, -1, ENEMY_PROPERTY_3);
+ this.AddEnemyDataListAbsPos( 82900, ENEMY_SHOT, 580, -13200, 5, LEFT_MID_SPD, ENEMY_PROPERTY_1); // v1.1.13：原作 81100（中ボス後の道のつなぎ直しで画面のはるか上に出て即座に消えていたため遅らせた）
+ this.AddEnemyDataListAbsPos( 83400, ENEMY_SHOT, 480, -13400, 5, LEFT_MID_SPD, ENEMY_PROPERTY_1); // v1.1.13：原作 82100（中ボス後の道のつなぎ直しで画面のはるか上に出て即座に消えていたため遅らせた）
+ this.AddEnemyDataListAbsPos( 85300, ENEMY_SHOT, 320, -13700, 3, BOT_LOW_SPD, ENEMY_PROPERTY_1); // v1.1.13：原作 84100（中ボス後の道のつなぎ直しで画面のはるか上に出て即座に消えていたため遅らせた）
+ this.AddEnemyDataListAbsPos( 87700, ENEMY_SHOT, 60, -14200, 5, RIGHT_MID_SPD, ENEMY_PROPERTY_1); // v1.1.13：原作 86800（中ボス後の道のつなぎ直しで画面のはるか上に出て即座に消えていたため遅らせた）
+ this.AddEnemyDataListAbsPos( 88700, ENEMY_SHOT, 160, -14400, 5, RIGHT_MID_SPD, ENEMY_PROPERTY_1); // v1.1.13：原作 87600（中ボス後の道のつなぎ直しで画面のはるか上に出て即座に消えていたため遅らせた）
+ this.AddEnemyDataListAbsPos( 90600, ENEMY_SHOT, 320, -14700, 3, BOT_LOW_SPD, ENEMY_PROPERTY_1); // v1.1.13：原作 89100（中ボス後の道のつなぎ直しで画面のはるか上に出て即座に消えていたため遅らせた）
+ this.AddEnemyDataListAbsPos( 93300, ENEMY_SHOT, 320, -15300, 8, SPECIAL1, ENEMY_PROPERTY_1); // v1.1.13：原作 92000。画面のはるか上で作られ即座に消えていたため、画面の少し上に来る時刻に遅らせた
+ this.AddEnemyDataListAbsPos( 95900, ENEMY_SHOT, 320, -15800, 8, SPECIAL2, ENEMY_PROPERTY_1); // v1.1.13：原作 95000（同上）
+ this.AddEnemyDataListAbsPos( 100300, ENEMY_STRAIGHT, 320, -16500, 20, -1, ENEMY_PROPERTY_3); // v1.1.13：原作 99000（同上）
  this.AddEnemyDataListRelPos( 108000, ENEMY_STRAIGHT, 320, -100, 30, -1, ENEMY_PROPERTY_3);
  this.AddEnemyDataListRelPos( 117000, ENEMY_STRAIGHT, 320, -100, 40, -1, ENEMY_PROPERTY_3);
  this.AddEnemyDataListRelPos( 126000, ENEMY_STRAIGHT, 320, -100, 50, -1, ENEMY_PROPERTY_3);
@@ -3479,6 +3484,33 @@ function cautionLink(fx, EL, idx) {
   (best._cautionFx = best._cautionFx || []).push(fx);
   fx.m_link = { d: best, enemy: null, edge };
   cautionFollow(fx);
+}
+// v1.1.13：Stage2 は原作に＜！＞が無いため、敵ごとに出現の AUTO_CAUTION_LEAD 前から＜！＞を自動で出す。
+// 画面端は予測位置で決める（画面外ならはみ出している側、画面内なら初速の逆側、初速が無ければ最も近い端）。
+// 重なった＜！＞は既存の cautionCovered で隠れる。
+const AUTO_CAUTION_LEAD = 2000, AUTO_CAUTION_LIFE = 120;
+let g_autoCautions = [];
+function autoCautions(EL, from, now) {
+  g_autoCautions = g_autoCautions.filter(f => !f._deleted);
+  for (let k = from; k < EL.length; k++) {
+    const d = EL[k];
+    if (d.time - AUTO_CAUTION_LEAD > now) break;
+    if (!d._autoCaution || d._autoDone) continue;
+    d._autoDone = true;
+    const p = cautionDataScreen(d);
+    let edge;
+    const ox = p.x < 0 ? -p.x : p.x > WINDOW_WIDTH ? p.x - WINDOW_WIDTH : 0, oy = p.y < 0 ? -p.y : p.y > WINDOW_HEIGHT ? p.y - WINDOW_HEIGHT : 0;
+    if (ox > 0 || oy > 0) edge = ox >= oy ? (p.x < 0 ? 'L' : 'R') : (p.y < 0 ? 'T' : 'B');
+    else {
+      const t = { m_velocity: { x: 0, y: 0 } }; dirVelocity(t, d.type); const v = t.m_velocity;
+      if (v.x || v.y) edge = Math.abs(v.x) >= Math.abs(v.y) ? (v.x > 0 ? 'L' : 'R') : (v.y > 0 ? 'T' : 'B');
+      else { const dd = { L: p.x, R: WINDOW_WIDTH - p.x, T: p.y, B: WINDOW_HEIGHT - p.y }; edge = Object.keys(dd).reduce((a, b) => dd[a] <= dd[b] ? a : b); }
+    }
+    const pos = edge === 'L' ? { x: 5, y: 0 } : edge === 'R' ? { x: WINDOW_WIDTH - 64, y: 0 } : edge === 'T' ? { x: 0, y: 5 } : { x: 0, y: WINDOW_HEIGHT - 45 };
+    const fx = new EffectTask(EffectTask.EFFECT_I_CAUTION, pos, AUTO_CAUTION_LIFE);
+    fx.m_link = { d, enemy: null, edge }; d._cautionClaimed = true; (d._cautionFx = d._cautionFx || []).push(fx);
+    cautionFollow(fx); g_autoCautions.push(fx);
+  }
 }
 const CAUTION_EXTRA = 240, CAUTION_COVER_PAD = 24;
 // v1.1.9：＜！＞が画面内の敵と重なっている間は描かない（同じ場所から続けて出る敵が＜！＞に隠れないように。ユーザー指定）

@@ -1,4 +1,4 @@
-Direcshot - ディレクショット - HTML版 v1.1.12
+Direcshot - ディレクショット - HTML版 v1.1.13
 ==================================================
 
 ■ 起動方法
@@ -6,7 +6,7 @@ Direcshot - ディレクショット - HTML版 v1.1.12
     「タップして開始」を押す（縦画面・横画面のどちらでも遊べます）
   ・PC：
     1. zip をすべて展開する（フォルダー構成を変えない）
-    2. direcshot_v1.1.12.html を Microsoft Edge または Google Chrome で開く
+    2. direcshot_v1.1.13.html を Microsoft Edge または Google Chrome で開く
        （公開ページを開いてもかまいません）
     3. 「クリックして開始」を押す
     ※ HTML と Resource フォルダーは必ず同じ場所に置いてください。
@@ -93,10 +93,15 @@ Direcshot - ディレクショット - HTML版 v1.1.12
   原作に残っていた Stage2 を確認するため、HTML のアドレスの末尾に ?stage=2 を
   付けて開くと、Play が Stage2 から始まります（バージョン表示の後ろに
   「（Stage2 チェック）」と出ます）。
-    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.12.html?stage=2
+    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.13.html?stage=2
   Stage2 のリザルトの後はタイトルへ戻ります。付けずに開いたときは従来どおりです。
+  Stage2 では、すべての敵の出現前に＜！＞を表示します（原作の Stage2 には＜！＞がありません）。
 
 ■ 更新履歴
+  v1.1.13：Stage2 のボス前のジグザグにある動かない障害物（原作では見えない当たり判定だけ）を
+           Middle の画像で表示（当たり判定と同じ大きさで、撃つと小さくなる）。
+           Stage2 の中ボスの後に出なかった砲台9体を、座標はそのままで出現を遅らせて出るように変更。
+           Stage2 のすべての敵の出現前に＜！＞を表示。
   v1.1.12：Stage2 の中ボスの後（後半への切り替え）で、ルートと敵の配置が横にずれる
            不具合を修正
   v1.1.11：確認用に、?stage=2 を付けて開くと Stage2 から始まるように変更。
