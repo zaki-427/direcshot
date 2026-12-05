@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.4</title>
+<title>Direcshot - ディレクショット - v1.1.5</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.4';
+const VERSION = '1.1.5';
 const M_PI = 3.14159265358979;
 const WINDOW_WIDTH = 640, WINDOW_HEIGHT = 480;
 const TRUE = true, FALSE = false;
@@ -179,7 +179,6 @@ const DX_BLENDMODE_NOBLEND = 0, DX_BLENDMODE_ALPHA = 1, DX_BLENDMODE_ADD = 2;
 const DX_GRAPH_FILTER_HSB = 7;
 const DX = { blend: DX_BLENDMODE_NOBLEND, param: 255, br: 255, bg: 255, bb: 255, fontSize: 16 };
 const FONT_FAMILY = "'MS Gothic','ＭＳ ゴシック','Osaka-Mono','Noto Sans Mono','Noto Sans JP',monospace";
-const _tint = document.createElement('canvas'), _tctx = _tint.getContext('2d');
 
 function GetColor(r, g, b) { return ((r & 255) << 16) | ((g & 255) << 8) | (b & 255); }
 function colStr(c) { return '#' + ((c >>> 0) & 0xffffff).toString(16).padStart(6, '0'); }
@@ -193,7 +192,7 @@ function _applyBlend() {
   else if (DX.blend === DX_BLENDMODE_ADD) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = clamp255(DX.param) / 255; }
   else { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
 }
-function _resetBlend() { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.filter = 'none'; }
+function _resetBlend() { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
 // 画像ハンドル
 function _handle(img, sx, sy, w, h) { return { img, sx: sx || 0, sy: sy || 0, w, h, hue: 0 }; }
 const _assets = [];
@@ -213,22 +212,34 @@ function LoadDivGraph(path, n, xn, yn, w, h, arr) {
 }
 function GetGraphSize(h, out) { if (out) { out.w = h.w; out.h = h.h; } return [h.w, h.h]; }
 function _ready(h) { return h && h.img && h.img.complete && h.img.naturalWidth > 0 && (h.w > 0 || (h.w = h.img.naturalWidth - h.sx, h.h = h.img.naturalHeight - h.sy, true)); }
-// 明るさ（SetDrawBright）を反映した画像を返す
-function _src(h) {
-  if (DX.br === 255 && DX.bg === 255 && DX.bb === 255) return null;
-  _tint.width = h.w; _tint.height = h.h;
-  _tctx.globalCompositeOperation = 'source-over'; _tctx.clearRect(0, 0, h.w, h.h);
-  _tctx.drawImage(h.img, h.sx, h.sy, h.w, h.h, 0, 0, h.w, h.h);
-  _tctx.globalCompositeOperation = 'multiply'; _tctx.fillStyle = `rgb(${DX.br},${DX.bg},${DX.bb})`; _tctx.fillRect(0, 0, h.w, h.h);
-  _tctx.globalCompositeOperation = 'destination-in'; _tctx.drawImage(h.img, h.sx, h.sy, h.w, h.h, 0, 0, h.w, h.h);
-  _tctx.globalCompositeOperation = 'source-over';
-  return _tint;
+// 明るさ（SetDrawBright）・色相（GraphFilter）を反映した画像をキャッシュして返す（v1.1.5：処理落ち対策）
+// 以前は描くたびに作業用キャンバスの大きさを変えて合成し直していたため重かった
+const _VAR_MAX = 96;
+function _variant(h, hue, br, bg, bb) {
+  const key = hue + ':' + br + ',' + bg + ',' + bb;
+  let m = h._var; if (!m || m.img !== h.img || m.sx !== h.sx || m.sy !== h.sy) m = h._var = { img: h.img, sx: h.sx, sy: h.sy, map: new Map() };
+  let c = m.map.get(key);
+  if (c) return c;
+  if (m.map.size >= _VAR_MAX) m.map.clear();
+  c = document.createElement('canvas'); c.width = h.w; c.height = h.h;
+  const g = c.getContext('2d');
+  if (hue) g.filter = `hue-rotate(${hue}deg)`;
+  g.drawImage(h.img, h.sx, h.sy, h.w, h.h, 0, 0, h.w, h.h);
+  g.filter = 'none';
+  if (br !== 255 || bg !== 255 || bb !== 255) {
+    const base = hue ? (() => { const t = document.createElement('canvas'); t.width = h.w; t.height = h.h; t.getContext('2d').drawImage(c, 0, 0); return t; })() : null;
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${br},${bg},${bb})`; g.fillRect(0, 0, h.w, h.h);
+    g.globalCompositeOperation = 'destination-in';
+    if (base) g.drawImage(base, 0, 0); else g.drawImage(h.img, h.sx, h.sy, h.w, h.h, 0, 0, h.w, h.h);
+    g.globalCompositeOperation = 'source-over';
+  }
+  m.map.set(key, c); return c;
 }
 function _draw(h, dx, dy, dw, dh) {
-  const t = _src(h);
-  if (h.hue) ctx.filter = `hue-rotate(${h.hue}deg)`;
-  if (t) ctx.drawImage(t, 0, 0, h.w, h.h, dx, dy, dw, dh); else ctx.drawImage(h.img, h.sx, h.sy, h.w, h.h, dx, dy, dw, dh);
-  if (h.hue) ctx.filter = 'none';
+  const tint = DX.br !== 255 || DX.bg !== 255 || DX.bb !== 255;
+  if (!h.hue && !tint) { ctx.drawImage(h.img, h.sx, h.sy, h.w, h.h, dx, dy, dw, dh); return; }
+  const hue = h.hue ? Math.round(h.hue / 4) * 4 : 0;   // 色相は4度刻み（バリアゲージは毎フレーム色が変わるため）
+  ctx.drawImage(_variant(h, hue, DX.br, DX.bg, DX.bb), 0, 0, h.w, h.h, dx, dy, dw, dh);
 }
 function DrawGraph(x, y, h, trans) {
   if (!_ready(h)) return 0;
@@ -290,13 +301,38 @@ function GetNowCount() { return Math.floor(performance.now()); }
 const DX_PLAYTYPE_BACK = 1, DX_PLAYTYPE_LOOP = 3;
 const SOUND = { muted: false, unlocked: false, list: [] };
 try { SOUND.muted = localStorage.getItem('direcshot_mute') === '1'; } catch (_) {}
+// 効果音（Resource/SE）は、http(s) で開いたときは Web Audio で鳴らす（v1.1.5：処理落ち対策）。
+// iPhone の Safari では HTMLAudio の頭出し・再生が重く、連続して鳴らすと処理落ちするため。
+// file:// では音声ファイルを読み込めない（fetch 不可）ため、従来どおり HTMLAudio を使う。BGM は長くメモリを使うので HTMLAudio のまま。
+const AC = window.AudioContext || window.webkitAudioContext;
+const WA = (/^https?:$/.test(location.protocol) && AC) ? new AC() : null;
+let WA_GAIN = null;
+if (WA) {
+  WA_GAIN = WA.createGain(); WA_GAIN.connect(WA.destination); WA_GAIN.gain.value = SOUND.muted ? 0 : 1;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} // 従来（HTMLAudio）と同じく消音モードでも鳴らす
+}
+function _decode(buf) { return new Promise((ok, ng) => { const r = WA.decodeAudioData(buf, ok, ng); if (r && r.then) r.then(ok, ng); }); }
 function LoadSoundMem(path, bufNum) {
-  const n = bufNum || 3, src = path.replace(/^\.\//, ''), h = { src, pool: [], idx: 0, last: null };
+  const n = bufNum || 3, src = path.replace(/^\.\//, '');
+  if (WA && /(^|\/)SE\//.test(src)) {
+    const h = { src, wa: true, buf: null, max: n, srcs: [] };
+    fetch(src).then(r => r.arrayBuffer()).then(_decode).then(b => { h.buf = b; }).catch(() => {});
+    SOUND.list.push(h); return h;
+  }
+  const h = { src, pool: [], idx: 0, last: null };
   for (let i = 0; i < n; i++) { const a = new Audio(); a.preload = 'auto'; a.src = src; h.pool.push(a); }
   SOUND.list.push(h); return h;
 }
+function _waPlay(h, loop) {
+  if (!h.buf || WA.state !== 'running') return;     // 再生開始前（自動再生制限中）に鳴らした分は捨てる
+  while (h.srcs.length >= h.max) { const o = h.srcs.shift(); try { o.stop(); } catch (_) {} } // DXライブラリと同じく同時発音数を制限
+  const b = WA.createBufferSource(); b.buffer = h.buf; b.loop = !!loop; b.connect(WA_GAIN);
+  b.onended = () => { const i = h.srcs.indexOf(b); if (i >= 0) h.srcs.splice(i, 1); };
+  b.start(); h.srcs.push(b);
+}
 function PlaySoundMem(h, type, top) {
   if (!h) return -1;
+  if (h.wa) { _waPlay(h, type === DX_PLAYTYPE_LOOP); return 0; }
   if (type === DX_PLAYTYPE_LOOP) {
     const a = h.pool[0]; a.loop = true; a.muted = SOUND.muted; if (top !== false) a.currentTime = 0; h.last = a; h.loopWanted = true;
     const p = a.play(); if (p && p.catch) p.catch(() => {});
@@ -307,14 +343,20 @@ function PlaySoundMem(h, type, top) {
   }
   return 0;
 }
-function StopSoundMem(h) { if (!h) return; h.loopWanted = false; for (const a of h.pool) { a.pause(); try { a.currentTime = 0; } catch (_) {} } }
-function CheckSoundMem(h) { return h && h.pool.some(a => !a.paused && !a.ended) ? 1 : 0; }
+function StopSoundMem(h) {
+  if (!h) return;
+  if (h.wa) { for (const b of h.srcs) { try { b.stop(); } catch (_) {} } h.srcs.length = 0; return; }
+  h.loopWanted = false; for (const a of h.pool) { a.pause(); try { a.currentTime = 0; } catch (_) {} }
+}
+function CheckSoundMem(h) { if (!h) return 0; if (h.wa) return h.srcs.length ? 1 : 0; return h.pool.some(a => !a.paused && !a.ended) ? 1 : 0; }
 function setMuted(m) {
-  SOUND.muted = m; for (const h of SOUND.list) for (const a of h.pool) a.muted = m;
+  SOUND.muted = m; for (const h of SOUND.list) if (h.pool) for (const a of h.pool) a.muted = m;
+  if (WA_GAIN) WA_GAIN.gain.value = m ? 0 : 1;
   try { localStorage.setItem('direcshot_mute', m ? '1' : '0'); } catch (_) {}
 }
 // ブラウザの自動再生制限：最初の操作で、再生待ちのループBGMを開始する
 function unlockAudio() {
+  if (WA && WA.state !== 'running') { const p = WA.resume(); if (p && p.catch) p.catch(() => {}); }
   if (SOUND.unlocked) return; SOUND.unlocked = true;
   for (const h of SOUND.list) if (h.loopWanted) { const p = h.pool[0].play(); if (p && p.catch) p.catch(() => {}); }
 }
