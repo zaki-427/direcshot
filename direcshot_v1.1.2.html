@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.1</title>
+<title>Direcshot - ディレクショット - v1.1.2</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -152,7 +152,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.1';
+const VERSION = '1.1.2';
 const M_PI = 3.14159265358979;
 const WINDOW_WIDTH = 640, WINDOW_HEIGHT = 480;
 const TRUE = true, FALSE = false;
@@ -374,7 +374,13 @@ class Input {
     // 仮想ジョグコン
     this.jogPrv = { Z: this.jog.Z, Buttons: this.jog.Buttons.slice() };
     const rotKey = (RAW.keys.has('ArrowRight') ? 1 : 0) - (RAW.keys.has('ArrowLeft') ? 1 : 0);
-    if (RAW.touch || TOUCH.delta) { JOG.angle += TOUCH.delta; TOUCH.delta = 0; JOG.pointerActive = false; }
+    const sc = Scene.list[Scene.list.length - 1];
+    if ((RAW.touch || RAW.latch.touch) && sc instanceof PlayScene) {
+      // プレイ中（v1.1.2）：タッチした位置に照準を合わせる（指を動かすと追従）
+      if (Math.hypot(RAW.touchX - JOG.originX, RAW.touchY - JOG.originY) > 12) JOG.angle = Math.atan2(RAW.touchY - JOG.originY, RAW.touchX - JOG.originX) + Math.PI / 2;
+      TOUCH.delta = 0; JOG.pointerActive = false;
+    }
+    else if (RAW.touch || TOUCH.delta) { JOG.angle += TOUCH.delta; TOUCH.delta = 0; JOG.pointerActive = false; } // メニュー・名前入力：円を描いて回す
     else if (rotKey) { JOG.angle += rotKey * KEY_JOG_SPEED; JOG.pointerActive = false; }
     else if (RAW.mouseMoved || JOG.pointerActive) { if (Math.hypot(RAW.mouseX - JOG.originX, RAW.mouseY - JOG.originY) > 8) JOG.angle = Math.atan2(RAW.mouseY - JOG.originY, RAW.mouseX - JOG.originX) + Math.PI / 2; JOG.pointerActive = true; }
     RAW.mouseMoved = false;
@@ -3975,7 +3981,7 @@ let g_pInput = null, g_pResource = null;
     const total = _assets.length, done = _assets.filter(i => i.complete).length;
     loadMsg.textContent = `画像読み込み中… ${done} / ${total}`;
     if (done < total) { setTimeout(waitAssets, 100); return; }
-    const bad = _assets.filter(i => !i.naturalWidth && !/Bullet\/Bullet_1\.png$/.test(i.src)).length; // Bullet_1.png は原作にも存在しない
+    const bad = _assets.filter(i => !i.naturalWidth).length;
     loadMsg.textContent = bad ? `読み込めない画像が ${bad} 件あります。Resource フォルダーが HTML と同じ場所にあるか確認してください。` : '準備完了';
     startBtn.hidden = false; startBtn.focus();
   }
