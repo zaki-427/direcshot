@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.7</title>
+<title>Direcshot - ディレクショット - v1.1.8</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.7';
+const VERSION = '1.1.8';
 const M_PI = 3.14159265358979;
 const WINDOW_WIDTH = 640, WINDOW_HEIGHT = 480;
 const TRUE = true, FALSE = false;
@@ -2582,7 +2582,7 @@ class EnemyManagerTask extends Task {
       if (d.time < M.m_elapsedCount) {
         const post = d.absoluteFlag ? { x: d.posX, y: d.posY } : { x: d.posX + g_worldPos.x, y: d.posY + g_worldPos.y };
         switch (d.number) {
-          case M.CAUTION_DATA: new EffectTask(EffectTask.EFFECT_I_CAUTION, post, d.life); break;
+          case M.CAUTION_DATA: cautionLink(new EffectTask(EffectTask.EFFECT_I_CAUTION, post, d.life), EL, this.m_enemyDataIt); break;
           case M.WORNING_DATA: g_warningFlag = true; break;
           case M.SOUND_DATA: this.m_soundID = d.life; break;
           case M.TIME_STOP_DATA: SetStopTimeFlag(true); ChangeTime(d.life); this.m_enemyDataIt++; d._brk = true; break;
@@ -2602,7 +2602,7 @@ class EnemyManagerTask extends Task {
           case M.BOSS2: this.m_enemy = new Enemy12(post.x, post.y, d.life, d.type, d.enemyProperty); break;
           case M.ENEMY_CIRCLE_TUTORIAL: this.m_enemy = new Enemy13(post.x, post.y, d.life, d.type, d.enemyProperty); break;
         }
-        if (d.number >= 0) enemyEnterFromOutside(this.m_enemy);
+        if (d.number >= 0) { enemyEnterFromOutside(this.m_enemy); if (d._cautionFx) { for (const fx of d._cautionFx) fx.m_link.enemy = this.m_enemy; if (this.m_enemy) this.m_enemy._cautionFx = d._cautionFx; d._cautionFx = null; } }
         if (d._brk) { d._brk = false; break; }
         this.m_enemyDataIt++;
       } else break;
@@ -3442,6 +3442,53 @@ class Item {
    EffectTask / ScoreParticle
    ========================================================= */
 const COMBO_OUT_COUNT = 30, CAUTION_INTERVAL = 30, EFFECT_BACK_GRA_SIZE = 100, EFFECT_BACK_SPEED = 4.5, EFFECT_BACK_TRANS = 0.4 * 255.0;
+// ブラウザー版 v1.1.8：＜！＞を、対応する敵の進入位置に追従させる。
+// 原作の＜！＞は画面座標で固定のため、表示中に画面がスクロールすると、ワールド座標で出現する敵とずれていた。
+// ＜！＞が出た時点で、その後に出る敵のデータ（同じ画面端から入るもの）と結び付け、毎フレーム、
+// 出現前はデータの位置（絶対座標の敵はスクロールを反映）、出現後は実際の敵の位置に、画面端に沿って合わせる。
+const CAUTION_W = 63, CAUTION_H = 41, CAUTION_LINK_TIME = 6000;
+function cautionEdge(p) {
+  if (p.x <= 10) return 'L'; if (p.x >= 560) return 'R'; if (p.y <= 25) return 'T'; if (p.y >= 430) return 'B'; return null;
+}
+function cautionDataScreen(d) { return d.absoluteFlag ? { x: d.posX - g_worldPos.x, y: d.posY - g_worldPos.y } : { x: d.posX, y: d.posY }; }
+function cautionLink(fx, EL, idx) {
+  const edge = cautionEdge(fx.m_position); if (!edge) return;
+  const c = EL[idx], cx = fx.m_position.x + CAUTION_W / 2, cy = fx.m_position.y + CAUTION_H / 2;
+  let best = null, bestKey = null;
+  for (let pass = 0; pass < 2 && !best; pass++) // 2回目は画面端の判定を外す（画面が速くスクロールしていて、まだ反対側にいる敵）
+  for (let k = idx + 1; k < EL.length; k++) {
+    const d = EL[k];
+    if (d.time > c.time + CAUTION_LINK_TIME) break;
+    if (d.number < 0 || d.number === EnemyManagerTask.BOSS1 || d.number === EnemyManagerTask.BOSS2) continue;
+    const p = cautionDataScreen(d);
+    const onEdge = edge === 'L' ? p.x < WINDOW_WIDTH / 2 : edge === 'R' ? p.x > WINDOW_WIDTH / 2 : edge === 'T' ? p.y < WINDOW_HEIGHT / 2 : p.y > WINDOW_HEIGHT / 2;
+    if (!onEdge && pass === 0) continue;
+    const along = edge === 'L' || edge === 'R' ? Math.abs(p.y - cy) : Math.abs(p.x - cx);
+    const key = [d._cautionClaimed ? 1 : 0, d.time, along];
+    if (!bestKey || key[0] < bestKey[0] || (key[0] === bestKey[0] && (key[1] < bestKey[1] || (key[1] === bestKey[1] && key[2] < bestKey[2])))) { best = d; bestKey = key; }
+  }
+  if (!best) return;
+  best._cautionClaimed = true;
+  (best._cautionFx = best._cautionFx || []).push(fx);
+  fx.m_link = { d: best, enemy: null, edge };
+  cautionFollow(fx);
+}
+const CAUTION_EXTRA = 240;
+function cautionWaiting(fx) {
+  const e = fx.m_link.enemy;
+  if (!e) return true;
+  if (e._deleted || e.m_deathCount >= 0) return false;
+  const sx = e.m_position.x - g_worldPos.x, sy = e.m_position.y - g_worldPos.y;
+  return !(sx >= 0 && sx <= WINDOW_WIDTH && sy >= 0 && sy <= WINDOW_HEIGHT);
+}
+function cautionFollow(fx) {
+  const L = fx.m_link; let p;
+  if (L.enemy) { if (!cautionWaiting(fx)) return; p = { x: L.enemy.m_position.x - g_worldPos.x, y: L.enemy.m_position.y - g_worldPos.y }; } // 画面に入った後は動かさない
+  else p = cautionDataScreen(L.d);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  if (L.edge === 'L' || L.edge === 'R') fx.m_position.y = clamp(p.y - CAUTION_H / 2, 5, WINDOW_HEIGHT - CAUTION_H - 5);
+  else fx.m_position.x = clamp(p.x - CAUTION_W / 2, 5, WINDOW_WIDTH - CAUTION_W - 5);
+}
 class EffectTask extends Task {
   constructor(type, position, angle) {
     super();
@@ -3478,7 +3525,9 @@ class EffectTask extends Task {
     } else if (this.m_kind === E.EFFECT_COMBO) {
       if (this.m_nowCount > COMBO_OUT_COUNT) { this.destroy(); return; }
     } else if (this.m_kind === E.EFFECT_CAUTION) {
-      if (this.m_angle < this.m_cautionLimit) { this.destroy(); return; }
+      // v1.1.8：結び付いた敵がまだ画面に入っていなければ、入るまで（最大 CAUTION_EXTRA フレーム）表示を続ける
+      if (this.m_angle < this.m_cautionLimit && !(this.m_link && cautionWaiting(this) && this.m_cautionLimit < this.m_angle + CAUTION_EXTRA)) { this.destroy(); return; }
+      if (this.m_link) cautionFollow(this);
       this.m_cautionLimit++;
     } else if (this.m_kind === E.EFFECT_BACK) {
       if (this.m_position.y - g_worldPos.y > 480.0 + EFFECT_BACK_GRA_SIZE * this.m_scale) { this.destroy(); return; }
