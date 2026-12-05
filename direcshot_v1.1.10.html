@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.9</title>
+<title>Direcshot - ディレクショット - v1.1.10</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.9';
+const VERSION = '1.1.10';
 const M_PI = 3.14159265358979;
 const WINDOW_WIDTH = 640, WINDOW_HEIGHT = 480;
 const TRUE = true, FALSE = false;
@@ -2920,7 +2920,7 @@ EnemyManagerTask.prototype.ReadStageData2 = function () {
  this.AddTimeStopData(153000, 148000);
  this.AddWorningData(144000+10000);
  this.AddLoopSoundData(144500+10000, BGM_WARNING);
- this.AddEnemyDataListRelPos(147500+10000, BOSS1, 200, 120, 50, -1, ENEMY_PROPERTY_NORMAL);
+ this.AddEnemyDataListRelPos(147500+10000, BOSS1, 200, 120, 75, -1, ENEMY_PROPERTY_NORMAL); // v1.1.10：ボスの体力を 1.5 倍（原作は 50）
  this.AddLoopSoundData(147500+10000, BGM_GAME_PLAY_BOSS);
  this.AddItemDataListRelPos(0, 380, -615-400, ITEM_TYPE_RAND);
  this.AddItemDataListRelPos(0, 320, -1710-360, ITEM_TYPE_RAND);
