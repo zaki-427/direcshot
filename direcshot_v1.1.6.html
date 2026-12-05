@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.5</title>
+<title>Direcshot - ディレクショット - v1.1.6</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.5';
+const VERSION = '1.1.6';
 const M_PI = 3.14159265358979;
 const WINDOW_WIDTH = 640, WINDOW_HEIGHT = 480;
 const TRUE = true, FALSE = false;
@@ -1954,6 +1954,8 @@ class Enemy {
     for (const e of Enemy.m_executeEnemyList.slice()) {
       if (e._deleted) continue;
       if (e.m_gravityFlag && e.m_gravityCount !== 0) { e.m_position.x += e.m_gravityForce.x; e.m_position.y += e.m_gravityForce.y; e.m_gravityCount--; }
+      // ブラウザー版 v1.1.6：画面外からの進入中は、出現位置までまっすぐ進むだけ（倒されたら通常処理に戻して撃破演出を出す）
+      if (e._enter && e._enter.n > 0 && e.m_deathCount < 0 && e.m_life >= 0) { e.m_position.x += e._enter.dx; e.m_position.y += e._enter.dy; e._enter.n--; continue; }
       e.Exec();
     }
     if (Enemy.m_deletedEnemyList.length) { Enemy.m_executeEnemyList = Enemy.m_executeEnemyList.filter(e => !e._deleted); Enemy.m_deletedEnemyList = []; }
@@ -2057,6 +2059,25 @@ function enemyStdRender(e, res, normalTex, e1Style) {
     }
     SetDrawBright(255, 255, 255);
   } else enemyDrawDeath(e, res);
+}
+// ブラウザー版 v1.1.6：敵は必ず画面外から進入させる。
+// 出現位置が画面内（またはスプライトが見える範囲）なら、画面外の点から出現位置まで直線で進ませてから、本来の動きを始める。
+// 進入方向は初速の逆向き（初速がなければ最も近い画面端）。ボス（Enemy9・Enemy12）は瞬間移動で現れるため対象外。
+const ENTER_MARGIN = 56, ENTER_MIN_SPEED = 4.0;
+function enemyEnterFromOutside(e) {
+  if (!e || e instanceof Enemy9 || e instanceof Enemy12) return;
+  const M = ENTER_MARGIN, sx = e.m_position.x - g_worldPos.x, sy = e.m_position.y - g_worldPos.y;
+  if (!(sx > -M && sx < WINDOW_WIDTH + M && sy > -M && sy < WINDOW_HEIGHT + M)) return;
+  const v = e.m_velocity, sp = Math.hypot(v.x, v.y);
+  let edge;
+  if (sp > 0 && Math.abs(v.x) >= Math.abs(v.y)) edge = v.x > 0 ? 'L' : 'R';
+  else if (sp > 0) edge = v.y > 0 ? 'T' : 'B';
+  else { const d = { L: sx, R: WINDOW_WIDTH - sx, T: sy, B: WINDOW_HEIGHT - sy }; edge = Object.keys(d).reduce((a, b) => d[a] <= d[b] ? a : b); }
+  let tx = sx, ty = sy;
+  if (edge === 'L') tx = -M; else if (edge === 'R') tx = WINDOW_WIDTH + M; else if (edge === 'T') ty = -M; else ty = WINDOW_HEIGHT + M;
+  const dx = sx - tx, dy = sy - ty, dist = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(dist / Math.max(sp, ENTER_MIN_SPEED)));
+  e.m_position.x = tx + g_worldPos.x; e.m_position.y = ty + g_worldPos.y;
+  e._enter = { dx: dx / n, dy: dy / n, n };
 }
 // 方向タイプ → 速度（Enemy1 / Enemy11 共通）
 function dirVelocity(e, type) {
@@ -2309,6 +2330,11 @@ class Enemy8 extends Enemy {
   }
   Render(res) { enemyStdRender(this, res, ENEMT_SQUARE); }
 }
+const BOSS_HALF = 64;
+function bossWarp(e) {
+  e.m_position.x = g_worldPos.x + BOSS_HALF + GetRand(WINDOW_WIDTH - BOSS_HALF * 2);
+  e.m_position.y = g_worldPos.y + BOSS_HALF + GetRand(WINDOW_HEIGHT - BOSS_HALF * 2);
+}
 class Enemy9 extends Enemy {
   constructor(posX, posY, life, type, prop) {
     super(); this.m_position.x = posX; this.m_position.y = posY; const v = this.m_velocity;
@@ -2332,13 +2358,14 @@ class Enemy9 extends Enemy {
     const pp = PlayerTask.GetPlayerCannonPos();
     this.m_angle = atan2(this.m_position.x - (pp.x - 32), (pp.y - 16) - this.m_position.y);
     switch (this.m_step) {
-      case 1: this.m_position.x = GetRand(200) + 80 * GetTimeRate(); this.m_position.y = g_worldPos.y + GetRand(480) * GetTimeRate(); this.m_step = 2; break;
+      // ブラウザー版 v1.1.6：瞬間移動先は画面全域から選ぶ（ボス全体が画面内に収まる範囲）。原作は x を g_worldPos.x なしで決め、範囲も左／右／下寄り／上寄りに分けていた
+      case 1: bossWarp(this); this.m_step = 2; break;
       case 2: this.m_count++; if (idiv(this.m_count, 5) > 21) { this.m_count = 0; this.m_step++; } break;
-      case 3: this.m_position.x = GetRand(200) + 370 * GetTimeRate(); this.m_position.y = g_worldPos.y + GetRand(480) * GetTimeRate(); this.m_step = 4; break;
+      case 3: bossWarp(this); this.m_step = 4; break;
       case 4: this.m_count++; if (idiv(this.m_count, 5) > 21) { this.m_count = 0; this.m_step++; } break;
-      case 5: this.m_position.x = GetRand(640) * GetTimeRate(); this.m_position.y = g_worldPos.y + GetRand(100) + 290 * GetTimeRate(); this.m_step = 6; break;
+      case 5: bossWarp(this); this.m_step = 6; break;
       case 6: this.m_count++; if (idiv(this.m_count, 5) > 21) { this.m_count = 0; this.m_step++; } break;
-      case 7: this.m_position.x = GetRand(640) * GetTimeRate(); this.m_position.y = g_worldPos.y + GetRand(100) + 90 * GetTimeRate(); this.m_step = 8; break;
+      case 7: bossWarp(this); this.m_step = 8; break;
       case 8: this.m_count++; if (idiv(this.m_count, 5) > 37) { new EnemyBulletNormal(this.m_position, this.m_angle - ANGLE_TOP, 0); this.m_count = 0; this.m_step = 1; } break;
     }
   }
@@ -2575,6 +2602,7 @@ class EnemyManagerTask extends Task {
           case M.BOSS2: this.m_enemy = new Enemy12(post.x, post.y, d.life, d.type, d.enemyProperty); break;
           case M.ENEMY_CIRCLE_TUTORIAL: this.m_enemy = new Enemy13(post.x, post.y, d.life, d.type, d.enemyProperty); break;
         }
+        if (d.number >= 0) enemyEnterFromOutside(this.m_enemy);
         if (d._brk) { d._brk = false; break; }
         this.m_enemyDataIt++;
       } else break;
@@ -2742,12 +2770,15 @@ EnemyManagerTask.prototype.ReadStageData1 = function () {
  this.AddTimeStopData(TUTORIAL_TIME6+15000, TUTORIAL_TIME7-4000);
  this.AddTutorialDataList(TUTORIAL_TIME7-1000, Resource.TUTORIAL_HELP9_2);
  this.AddPlayerStopData(TUTORIAL_TIME7);
+ this.AddCautionData(TUTORIAL_TIME7+100, 320.0-32, 5.0, 90); // v1.1.6 追加
  this.AddEnemyDataListRelPos( TUTORIAL_TIME7+100, ENEMY_BULLET, 320, -100, 5, TOP_LOW_SPD, ENEMY_PROPERTY_1);
  this.AddTimeStopData(TUTORIAL_TIME7+100, TUTORIAL_TIME7-100);
  this.AddPlayerStopData(TUTORIAL_TIME8);
+ this.AddCautionData(TUTORIAL_TIME7+100, 320.0-32, 5.0, 90); // v1.1.6 追加
  this.AddEnemyDataListRelPos( TUTORIAL_TIME7+100, ENEMY_BULLET, 320, -100, 5, TOP_LOW_SPD, ENEMY_PROPERTY_1);
  this.AddTimeStopData(TUTORIAL_TIME8+100, TUTORIAL_TIME8-100);
  this.AddPlayerStopData(TUTORIAL_TIME9);
+ this.AddCautionData(TUTORIAL_TIME7+100, 320.0-32, 5.0, 90); // v1.1.6 追加
  this.AddEnemyDataListRelPos( TUTORIAL_TIME7+100, ENEMY_BULLET, 320, -100, 5, TOP_LOW_SPD, ENEMY_PROPERTY_1);
  this.AddTimeStopData(TUTORIAL_TIME9+100, TUTORIAL_TIME10-1000);
  this.AddPlayerStopData(TUTORIAL_TIME10);
@@ -2777,8 +2808,9 @@ EnemyManagerTask.prototype.ReadStageData2 = function () {
  this.AddCautionData(18500-2000, 640.0-64, 240.0-20, 60*4);
  this.AddEnemyDataListAbsPos( 18500, ENEMY_STRAIGHT, 740, -110, 5, LEFT_LOW_SPD, ENEMY_PROPERTY_1);
  this.AddEnemyDataListAbsPos( 19500, ENEMY_STRAIGHT, 740, -110, 5, LEFT_LOW_SPD, ENEMY_PROPERTY_1);
- this.AddCautionData(26000-2000, 5.0, 80.0-20, 60*4);
+ this.AddCautionData(26000-2000, 5.0, 140.0-20, 60*2); // v1.1.6：画面のスクロールで実際の進入位置は y=140 付近（原作は 80）
  this.AddEnemyDataListAbsPos( 26000, ENEMY_STRAIGHT, -100, -300, 5, RIGHT_LOW_SPD, ENEMY_PROPERTY_1);
+ this.AddCautionData(27000-2000, 5.0, 200.0-20, 60*2); // v1.1.6 追加：2体目は y=200 付近から進入
  this.AddEnemyDataListAbsPos( 27000, ENEMY_STRAIGHT, -100, -300, 5, RIGHT_LOW_SPD, ENEMY_PROPERTY_1);
  this.AddCautionData(37000-2000, 640.0-64, 340.0-20, 60*6);
  this.AddEnemyDataListAbsPos( 37000, ENEMY_SIN_MOVE, 740, -600, 5, LEFT_LOW_SPD, ENEMY_PROPERTY_1);
@@ -2802,16 +2834,20 @@ EnemyManagerTask.prototype.ReadStageData2 = function () {
  this.AddEnemyDataListAbsPos( 59000, ENEMY_STRAIGHT_CIRCLE, 150, -1000, 5,  SPECIAL2, ENEMY_PROPERTY_1);
  this.AddCautionData(67000, 320.0-32, 475.0-40, 60*2);
  this.AddEnemyDataListAbsPos( 69000, ENEMY_STRAIGHT, 320, -1500, 5, TOP_MID_SPD, ENEMY_PROPERTY_1);
- this.AddCautionData(70500, 5.0, 240.0-20, 60*2);
+ this.AddCautionData(70500, 5.0, 220.0-20, 60*2); // v1.1.6：実際の進入位置に合わせる（原作は 240）
  this.AddEnemyDataListAbsPos( 71500, ENEMY_STRAIGHT, -100, -1720, 5, RIGHT_MID_SPD, ENEMY_PROPERTY_1);
  this.AddCautionData(74000, 320.0-32, 5.0, 60*2);
  this.AddEnemyDataListAbsPos( 75000, ENEMY_STRAIGHT, 320, -1970, 5, BOT_MID_SPD, ENEMY_PROPERTY_1);
- this.AddCautionData(75500, 640.0-64, 240.0-20, 60*2);
+ this.AddCautionData(75500, 640.0-64, 220.0-20, 60*2); // v1.1.6：実際の進入位置に合わせる（原作は 240）
  this.AddEnemyDataListAbsPos( 76500, ENEMY_STRAIGHT, 740, -1720, 5, LEFT_MID_SPD, ENEMY_PROPERTY_1);
  this.AddCautionData(78500, 130.0-32, 5.0, 60*2);
  this.AddEnemyDataListAbsPos( 81000, ENEMY_STRAIGHT, 130, -2470, 5, BOT_MID_SPD, ENEMY_PROPERTY_1);
  this.AddCautionData(81500, 320.0-32, 475.0-40, 60*2);
  this.AddEnemyDataListAbsPos( 84000, ENEMY_STRAIGHT, 320, -1970, 5, TOP_HI_SPD, ENEMY_PROPERTY_1);
+ this.AddCautionData(86000-2000, 100.0-32, 5.0, 60*2); // v1.1.6 追加
+ this.AddCautionData(86000-2000, 540.0-32, 5.0, 60*2); // v1.1.6 追加
+ this.AddCautionData(87000-2000, 200.0-32, 5.0, 60*2); // v1.1.6 追加
+ this.AddCautionData(87000-2000, 440.0-32, 5.0, 60*2); // v1.1.6 追加
  this.AddEnemyDataListRelPos( 86000, ENEMY_STRAIGHT, 100, 40, 5, -1, ENEMY_PROPERTY_4);
  this.AddEnemyDataListRelPos( 86000, ENEMY_STRAIGHT, 540, 40, 5, -1, ENEMY_PROPERTY_4);
  this.AddEnemyDataListRelPos( 87000, ENEMY_STRAIGHT, 200, -40, 5, -1, ENEMY_PROPERTY_4);
@@ -2854,8 +2890,8 @@ EnemyManagerTask.prototype.ReadStageData2 = function () {
  this.AddCautionData(118500+8000-2000, 200.0-32, 5.0, 60*2);
  this.AddEnemyDataListRelPos(118500+8000, ENEMY_STRAIGHT, 440, -50, 2, BOT_LOW_SPD, ENEMY_PROPERTY_1);
  this.AddEnemyDataListRelPos(118500+8000, ENEMY_STRAIGHT, 200, -50, 2, BOT_LOW_SPD, ENEMY_PROPERTY_1);
- this.AddCautionData(125000+5000-2100, 5.0, 330.0-20, 60*2);
- this.AddCautionData(125000+5000-2000, 640.0-64, 330.0-20, 60*2);
+ this.AddCautionData(125000+5000-2100, 5.0, 345.0-20, 60*2); // v1.1.6：実際の進入位置に合わせる（原作は 330）
+ this.AddCautionData(125000+5000-2000, 640.0-64, 345.0-20, 60*2); // v1.1.6：実際の進入位置に合わせる（原作は 330）
  this.AddEnemyDataListRelPos(125000+5000, ENEMY_CIRCLE_MOVE, 640, 330, 5,  SPECIAL1, ENEMY_PROPERTY_1);
  this.AddEnemyDataListRelPos(125000+5000, ENEMY_CIRCLE_MOVE, 0, 330, 5,  SPECIAL2, ENEMY_PROPERTY_1);
  this.AddCautionData(127000+5000-2100, 5.0, 210.0-20, 60*2);
