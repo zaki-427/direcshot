@@ -1,4 +1,4 @@
-Direcshot - ディレクショット - HTML版 v1.1.11
+Direcshot - ディレクショット - HTML版 v1.1.12
 ==================================================
 
 ■ 起動方法
@@ -6,7 +6,7 @@ Direcshot - ディレクショット - HTML版 v1.1.11
     「タップして開始」を押す（縦画面・横画面のどちらでも遊べます）
   ・PC：
     1. zip をすべて展開する（フォルダー構成を変えない）
-    2. direcshot_v1.1.11.html を Microsoft Edge または Google Chrome で開く
+    2. direcshot_v1.1.12.html を Microsoft Edge または Google Chrome で開く
        （公開ページを開いてもかまいません）
     3. 「クリックして開始」を押す
     ※ HTML と Resource フォルダーは必ず同じ場所に置いてください。
@@ -89,14 +89,16 @@ Direcshot - ディレクショット - HTML版 v1.1.11
   画面外のステータス表示も、原作の画像をそのまま使うため非準拠です。
   スマホの横画面のステータスは、領域の制約で原作画像を縮小しています。
 
-■ Stage2 のチェック（v1.1.11〜、確認用）
+■ Stage2 のチェック（v1.1.12〜、確認用）
   原作に残っていた Stage2 を確認するため、HTML のアドレスの末尾に ?stage=2 を
   付けて開くと、Play が Stage2 から始まります（バージョン表示の後ろに
   「（Stage2 チェック）」と出ます）。
-    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.11.html?stage=2
+    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.12.html?stage=2
   Stage2 のリザルトの後はタイトルへ戻ります。付けずに開いたときは従来どおりです。
 
 ■ 更新履歴
+  v1.1.12：Stage2 の中ボスの後（後半への切り替え）で、ルートと敵の配置が横にずれる
+           不具合を修正
   v1.1.11：確認用に、?stage=2 を付けて開くと Stage2 から始まるように変更。
            Stage2 のボーナスゾーンをボスの出現に合わせて移動（ボスが出る前に
            リザルトになっていたため）

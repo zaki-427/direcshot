@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.11</title>
+<title>Direcshot - ディレクショット - v1.1.12</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.11';
+const VERSION = '1.1.12';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -2642,7 +2642,10 @@ class EnemyManagerTask extends Task {
         if (Enemy.GetEnemyTotal() === 0) {
           g_lineCount++;
           const L = g_LinePosList[g_lineCount], pp = PlayerTask.GetPlayerCannonPos();
-          g_startingLine.x = pp.x - L[0].x; g_startingLine.y = pp.y - L[0].y;
+          // v1.1.12：Stage2 は前半の最後の区間（横移動）の途中で後半に切り替わることがあり、自機の位置を起点にすると
+          // 後半のルートと敵の配置が横に最大100ドットずれていた。前半ルートの終点を起点にして、自機はそこまで進んでから後半へ入る。
+          const prev = g_LinePosList[g_lineCount - 1], base = g_lineCount === LINE_3_2 && !lineAtEnd(g_lineCount - 1) ? prev[prev.length - 1] : pp;
+          g_startingLine.x = base.x - L[0].x; g_startingLine.y = base.y - L[0].y;
           for (const v of L) { v.x += g_startingLine.x; v.y += g_startingLine.y; }
           this.m_nextTime[i] = -1;
         }
