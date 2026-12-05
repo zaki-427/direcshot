@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.8</title>
+<title>Direcshot - ディレクショット - v1.1.9</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.8';
+const VERSION = '1.1.9';
 const M_PI = 3.14159265358979;
 const WINDOW_WIDTH = 640, WINDOW_HEIGHT = 480;
 const TRUE = true, FALSE = false;
@@ -3473,7 +3473,18 @@ function cautionLink(fx, EL, idx) {
   fx.m_link = { d: best, enemy: null, edge };
   cautionFollow(fx);
 }
-const CAUTION_EXTRA = 240;
+const CAUTION_EXTRA = 240, CAUTION_COVER_PAD = 24;
+// v1.1.9：＜！＞が画面内の敵と重なっている間は描かない（同じ場所から続けて出る敵が＜！＞に隠れないように。ユーザー指定）
+function cautionCovered(fx) {
+  const x0 = fx.m_position.x - CAUTION_COVER_PAD, y0 = fx.m_position.y - CAUTION_COVER_PAD;
+  const x1 = fx.m_position.x + CAUTION_W + CAUTION_COVER_PAD, y1 = fx.m_position.y + CAUTION_H + CAUTION_COVER_PAD;
+  for (const e of Enemy.GetEnemyList()) {
+    if (e._deleted || e.m_deathCount >= 0) continue;
+    const sx = e.m_position.x - g_worldPos.x, sy = e.m_position.y - g_worldPos.y;
+    if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) return true;
+  }
+  return false;
+}
 function cautionWaiting(fx) {
   const e = fx.m_link.enemy;
   if (!e) return true;
@@ -3546,7 +3557,7 @@ class EffectTask extends Task {
         DrawGraph(px - 12 * i + 6 * digit, py, res.GetScoreNumTex(idiv(this.m_comboCount, par) % 10), true);
       }
     } else if (this.m_kind === E.EFFECT_CAUTION) {
-      if (this.m_cautionLimit % CAUTION_INTERVAL < CAUTION_INTERVAL / 2) DrawRotaGraph3(this.m_position.x, this.m_position.y, 0, 0, this.m_scale, this.m_scale, 0.0, res.GetCautionTexture(), true);
+      if (this.m_cautionLimit % CAUTION_INTERVAL < CAUTION_INTERVAL / 2 && !cautionCovered(this)) DrawRotaGraph3(this.m_position.x, this.m_position.y, 0, 0, this.m_scale, this.m_scale, 0.0, res.GetCautionTexture(), true);
     } else if (this.m_kind === E.EFFECT_BACK) {
       SetDrawBlendMode(DX_BLENDMODE_ALPHA, EFFECT_BACK_TRANS);
       DrawRotaGraph3(px, py, this.m_centerPos.x, this.m_centerPos.y, this.m_scale, this.m_scale, 0.0, Resource.GetEffectBackAnimation(), true);
