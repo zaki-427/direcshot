@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.10</title>
+<title>Direcshot - ディレクショット - v1.1.11</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,9 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.10';
+const VERSION = '1.1.11';
+// v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
+const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
 const WINDOW_WIDTH = 640, WINDOW_HEIGHT = 480;
 const TRUE = true, FALSE = false;
@@ -1011,7 +1013,7 @@ class PlayScene extends Scene {
     g_tutorialState = -1; g_tutorialCount = 0; g_fadeCount = 255; g_fadeFlag = true; g_cautionTime = -1; g_warningFlag = false;
     ReadLineStage1(); ReadLineStage2(); ReadLineStage3();
     for (let i = 0; i < LINE_TOTAL; i++) { g_LinePosListIt[i] = 0; g_lineSpeedListIt[i] = 0; }
-    g_startingLine = { x: 0, y: 0 }; g_startingBonus = { x: 0, y: 0 }; g_lineCount = g_tutorialMode ? LINE_1_1 : LINE_2_1;
+    g_startingLine = { x: 0, y: 0 }; g_startingBonus = { x: 0, y: 0 }; g_lineCount = g_tutorialMode ? LINE_1_1 : (STAGE2_CHECK ? LINE_3_1 : LINE_2_1);
     const P = PlayScene;
     let t = new SETask(); t.SetExecPriority(P.PRIORITY_SE_E); t.SetRenderPriority(P.PRIORITY_SE_R);
     t = new BGMTask(); t.SetExecPriority(P.PRIORITY_BGM_E); t.SetRenderPriority(P.PRIORITY_BGM_R);
@@ -1194,7 +1196,8 @@ class PlayerTask extends Task {
         if (this.m_srCount > 20 || nextFlag) { P.m_srRank = this.RankJudge(); this.m_stState++; }
       } else if (this.m_stState === P.RESULT_OPE) {
         if (nextFlag) {
-          if (g_lineCount === LINE_TOTAL - 1 - 2) { this.m_endCount = 0; this.m_stState = P.GAME_END_OUT; g_fadeFlag = true; g_fadeCount = 0; }
+          // v1.1.11：Stage2（LINE_3_2）のリザルト後もタイトルへ
+          if (g_lineCount === LINE_TOTAL - 1 - 2 || g_lineCount === LINE_TOTAL - 1) { this.m_endCount = 0; this.m_stState = P.GAME_END_OUT; g_fadeFlag = true; g_fadeCount = 0; }
           else this.m_stState++;
         }
       } else if (this.m_stState === P.RESULT_END) {
@@ -2549,7 +2552,8 @@ class EnemyManagerTask extends Task {
     this.m_enemyDatalist = []; this.m_bonusZoneDatalist = []; this.m_worldSpeedDatalist = []; this.m_itemDatalist = [];
     // 原作（TOGO版）はチュートリアル（ReadStageData1）を飛ばして Stage1（ReadStageData2）から始まる並び。
     // ブラウザー版のチュートリアルでは ReadStageData1 → Stage1 の順に読み込む。
-    if (g_tutorialMode) { this.ReadStageData1(); this.AddNextStageData(); this.ReadStageData2(); this.AddNextStageData(); this.ReadStageData3(); }
+    if (STAGE2_CHECK && !g_tutorialMode) { this.ReadStageData3(); } // v1.1.11 チェック用
+    else if (g_tutorialMode) { this.ReadStageData1(); this.AddNextStageData(); this.ReadStageData2(); this.AddNextStageData(); this.ReadStageData3(); }
     else { this.ReadStageData2(); this.AddNextStageData(); this.ReadStageData1(); this.AddNextStageData(); this.ReadStageData3(); }
     this.m_pattern = 0; this.m_startedCount = GetNowCount(); this.m_nowCount = 0; EnemyManagerTask.m_elapsedCount = 0; EnemyManagerTask.m_clearCount = 0; this.m_pauseCount = 0;
     this.m_bonusCount = -1; this.m_bonusStop = 0;
@@ -3020,7 +3024,7 @@ EnemyManagerTask.prototype.ReadStageData3 = function () {
  this.AddEnemyDataListRelPos( 140000, BOSS2, 20, -140, 400, SPECIAL2, ENEMY_PROPERTY_1);
  this.AddLoopSoundData(140000, BGM_GAME_PLAY_BOSS);
  this.AddNextStateList(idiv(LINE_3_1,2)+1, 78600);
- this.AddBonusZoneDataList(131000);
+ this.AddBonusZoneDataList(140000); // v1.1.11：原作は 131000 でボス（140000）より前にリザルトになっていたため、Stage1 と同じくボスの出現時刻に合わせる
  this.AddWorldSpeedDataList(    0, SPEED_XA_YR, 0.0, 0.0);
  this.AddWorldSpeedDataList(10400, SPEED_XA_YA, 0.0, 0.0);
  this.AddWorldSpeedDataList(16900, SPEED_XA_YR, 0.0, 0.0);
@@ -4130,7 +4134,7 @@ let g_pInput = null, g_pResource = null;
 
   /* ---- 起動 ---- */
   let started = false;
-  document.getElementById('ver').textContent = 'v' + VERSION;
+  document.getElementById('ver').textContent = 'v' + VERSION + (STAGE2_CHECK ? '（Stage2 チェック）' : '');
   fit();
   if (isTouch()) document.getElementById('startbtn').textContent = 'タップして開始';
   g_pRankingManeger = new RankingManeger();
