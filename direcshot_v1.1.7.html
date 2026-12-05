@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.6</title>
+<title>Direcshot - ディレクショット - v1.1.7</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.6';
+const VERSION = '1.1.7';
 const M_PI = 3.14159265358979;
 const WINDOW_WIDTH = 640, WINDOW_HEIGHT = 480;
 const TRUE = true, FALSE = false;
@@ -577,7 +577,7 @@ class Resource {
     this.m_cursorTex = L(T + 'Menu/Select_Cursor.png');
     this.m_jinTex = L(T + 'Menu/jin.png');
     this.m_selectLineTex = ['Line_top', 'Line_Upperright', 'Line_Lowerright', 'Line_LowerLeft', 'Line_Upperleft', 'Line_is_Top', 'Line_is_Upperright', 'Line_is_Lowerright', 'Line_is_LowerLeft', 'Line_is_Upperleft'].map(n => L(T + 'Menu/Line/' + n + '.png'));
-    this.m_selectTextTex = ['Play', 'Help', 'Tutorial', 'Exit', 'Ranking', 'Play_is', 'Help_is', 'Tutorial_is', 'Exit_is', 'Ranking_is'].map(n => L(T + 'Menu/Word/' + n + '.png'));
+    this.m_selectTextTex = ['Play', 'Help', 'Credit', 'Tutorial', 'Ranking', 'Play_is', 'Help_is', 'Credit_is', 'Tutorial_is', 'Ranking_is'] /* v1.1.7：Credit を戻し、Exit の位置を Tutorial に */.map(n => L(T + 'Menu/Word/' + n + '.png'));
     this.m_rankingTex = L(T + 'Ranking/ranking.png');
     this.m_helpTex = L(T + 'Menu/help_scene.png');
     this.m_nameEntryTex = [L(T + 'Ranking/nameEntry.png'), L(T + 'Ranking/nameEntry_obi.png')];
@@ -608,7 +608,7 @@ class Resource {
     this.m_comboWordTex = L(T + 'Info/combo_mini.png');
     this.m_bonusInfoTex = [L(T + 'Info/select_line.png'), L(T + 'Info/Go!!.png')];
     this.m_pauseInfoTex = [L(T + 'Info/pause.png'), L(T + 'Info/return.png')];
-    this.m_titleInfoTex = ['Menu/Setumei/play_setumei', 'Menu/Setumei/Help_setumei', 'Menu/Setumei/Tutorial_setumei', 'Menu/Setumei/Ranking_setumei', 'Menu/Setumei/Exit_setumei', 'Menu/obi', 'Menu/guide_1', 'Menu/anykey_return', 'Credit/Credit_scene', 'Menu/ButtonSelect_sample2', 'Menu/cursor_right', 'Menu/cursor_left'].map(n => L(T + n + '.png'));
+    this.m_titleInfoTex = ['Menu/Setumei/play_setumei', 'Menu/Setumei/Help_setumei', 'Menu/Setumei/Credit_setumei', 'Menu/Setumei/Ranking_setumei', 'Menu/Setumei/Tutorial_setumei', 'Menu/obi', 'Menu/guide_1', 'Menu/anykey_return', 'Credit/Credit_scene', 'Menu/ButtonSelect_sample2', 'Menu/cursor_right', 'Menu/cursor_left'].map(n => L(T + n + '.png'));
     this.m_barrierTex = L(T + 'Barrier/Barrier.png');
     this.m_tempBarrierTex = L(T + 'Barrier/Barrier.png');
     this.m_tutorialTex = [null, null].concat(['info_1', 'info_2', 'info_3', 'info_4', 'info2_4_2', 'info2_4_50', 'info_5_2', 'info_6', 'info_7', 'info_8_2', 'info2_9', 'info2_9_2', 'info_10', 'info_11_2', 'info_12', 'BONUS_1', 'BONUS_2'].map(n => L(T + 'Tutorial/Tutorial_' + n + '.png')));
@@ -927,9 +927,9 @@ class TitleTask extends Task {
         g_fadeCount = 255; g_fadeFlag = true;
         if (sel[T.SELECT_PLAY] === 5) { g_optionOperation = this.m_playStyle; new PlayScene(); return; }
         if (sel[T.SELECT_HELP] === 5) { this.m_titleState = T.STATE_HELP_IN; this.m_count = 0; sel[T.SELECT_HELP] = 0; return; }
-        // ブラウザー版：Credit の位置を Tutorial に置き換え（原作に残っていたチュートリアル用ステージ LINE_1_1〜1_2 から開始し、続けて Stage1 へ）
-        if (sel[T.SELECT_CREDIT] === 5) { g_optionOperation = OPTION_ONE_BUTTON; g_tutorialMode = true; new PlayScene(); return; }
-        if (sel[T.SELECT_EXIT] === 5) { this.m_titleState = T.STATE_INIT; this.m_selectAngle = 0.0; this.m_count = 0; sel[T.SELECT_EXIT] = 0; return; }
+        if (sel[T.SELECT_CREDIT] === 5) { this.m_titleState = T.STATE_CREDIT_IN; this.m_count = 0; sel[T.SELECT_CREDIT] = 0; return; }
+        // ブラウザー版：Exit の位置を Tutorial に置き換え（v1.1.7。原作に残っていたチュートリアル用ステージ LINE_1_1〜1_2 から開始し、続けて Stage1 へ）
+        if (sel[T.SELECT_EXIT] === 5) { g_optionOperation = OPTION_ONE_BUTTON; g_tutorialMode = true; new PlayScene(); return; }
         if (sel[T.SELECT_RANKING] === 5) { new RankingViewScene(); return; }
       }
     } else if (this.m_titleState === T.STATE_HELP_IN) {
@@ -974,7 +974,7 @@ class TitleTask extends Task {
       DrawRotaGraph2(p[T.SELECT_PLAY].x, p[T.SELECT_PLAY].y, 43, 21, 1.0, 0.0, res.GetSelectTextTex(T.SELECT_PLAY + sel[T.SELECT_PLAY]), true, false);
       DrawRotaGraph2(p[T.SELECT_HELP].x, p[T.SELECT_HELP].y, 43, 21, 1.0, 0.0, res.GetSelectTextTex(T.SELECT_HELP + sel[T.SELECT_HELP]), true, false);
       DrawRotaGraph2(p[T.SELECT_CREDIT].x, p[T.SELECT_CREDIT].y, 72, 21, 1.0, 0.0, res.GetSelectTextTex(T.SELECT_CREDIT + sel[T.SELECT_CREDIT]), true, false);
-      DrawRotaGraph2(p[T.SELECT_EXIT].x, p[T.SELECT_EXIT].y, 43, 17, 1.0, 0.0, res.GetSelectTextTex(T.SELECT_EXIT + sel[T.SELECT_EXIT]), true, false);
+      DrawRotaGraph2(p[T.SELECT_EXIT].x, p[T.SELECT_EXIT].y, 72, 21, 1.0, 0.0, res.GetSelectTextTex(T.SELECT_EXIT + sel[T.SELECT_EXIT]), true, false);
       DrawRotaGraph2(p[T.SELECT_RANKING].x, p[T.SELECT_RANKING].y, 80, 21, 1.0, 0.0, res.GetSelectTextTex(T.SELECT_RANKING + sel[T.SELECT_RANKING]), true, false);
       if (sel[T.SELECT_PLAY] === 5) DrawGraph(0, 0, res.GetTitleInfoTex(Resource.TITLE_INFO_PLAY), true);
       else if (sel[T.SELECT_HELP] === 5) DrawGraph(0, 0, res.GetTitleInfoTex(Resource.TITLE_INFO_HELP), true);
