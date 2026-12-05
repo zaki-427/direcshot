@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.0</title>
+<title>Direcshot - ディレクショット - v1.1.1</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -152,7 +152,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const M_PI = 3.14159265358979;
 const WINDOW_WIDTH = 640, WINDOW_HEIGHT = 480;
 const TRUE = true, FALSE = false;
@@ -195,7 +195,11 @@ function _resetBlend() { ctx.globalCompositeOperation = 'source-over'; ctx.globa
 // 画像ハンドル
 function _handle(img, sx, sy, w, h) { return { img, sx: sx || 0, sy: sy || 0, w, h, hue: 0 }; }
 const _assets = [];
+// スマホ（タッチ端末）では操作説明の画像をスマホ用（*_touch.png）に差し替える（v1.1.1）
+const IS_TOUCH_DEVICE = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+const TOUCH_TEX = /(Menu\/help_scene|Menu\/obi|Menu\/guide_1|Tutorial\/Tutorial_info_2|Tutorial\/Tutorial_info_6|Tutorial\/Tutorial_info_10)\.png$/;
 function LoadGraph(path) {
+  if (IS_TOUCH_DEVICE && TOUCH_TEX.test(path)) path = path.replace(/\.png$/, '_touch.png');
   const img = new Image(); const h = _handle(img, 0, 0, 0, 0); h.path = path;
   img.onload = () => { h.w = img.naturalWidth; h.h = img.naturalHeight; };
   _assets.push(img); img.src = path.replace(/^\.\//, ''); return h;
