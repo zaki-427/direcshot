@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.32';
+const VERSION = '1.1.33';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1261,7 +1261,7 @@ class PlayerCannon {
     this.m_shotInterval = []; const SI = this.m_shotInterval;
     set(SI, B.SHOT_TYPE_NOMAL, 20, 20); set(SI, B.SHOT_TYPE_PHOENIX, 180, 1); set(SI, B.SHOT_TYPE_LAZER, 50, 30); set(SI, B.SHOT_TYPE_SNIPER, 60, 20); set(SI, B.SHOT_TYPE_SWORD, 80, 60);
     set(SI, B.SHOT_TYPE_SENTRY, 120, 120); set(SI, B.SHOT_TYPE_GRAVITY, 30, 12.5); /* v1.1.24：サブの連射を 2 倍（原作 25） */ set(SI, B.SHOT_TYPE_CSPARK, 15, 15); set(SI, B.SHOT_TYPE_MISSILE, 40, 40);
-    set(SI, B.SHOT_TYPE_PIERCE, 20, 20); set(SI, B.SHOT_TYPE_MAGNET, 40, 40); /* v1.1.29：40フレームに1回（v1.1.28 は 12） */ set(SI, B.SHOT_TYPE_PLASMA, 10, 9999); // v1.1.28
+    set(SI, B.SHOT_TYPE_PIERCE, 20, 20); set(SI, B.SHOT_TYPE_MAGNET, 40, 200); /* v1.1.33：横（磁場）は磁場が消える頃（約162フレーム後）に次が出るよう 200。前方の 40 の奇数倍にして、性質が毎回入れ替わるようにする */ /* v1.1.29：40フレームに1回（v1.1.28 は 12） */ set(SI, B.SHOT_TYPE_PLASMA, 10, 9999); // v1.1.28
   }
   GetPosition() { return { x: this.m_position.x, y: this.m_position.y }; }
   GetAngle() { return this.m_angle; }
@@ -4058,7 +4058,7 @@ const SHOT_INFO = (() => {
   t[B.SHOT_TYPE_CSPARK]  = ['チェインスパーク', 'weapon_chain',   [1, A, 5, 2], [1, A, 5, 2]];
   t[B.SHOT_TYPE_MISSILE] = ['ミサイル',         'weapon_missile', [3, R, 3, 5], [3, R, 3, 5]];
   t[B.SHOT_TYPE_PIERCE]  = ['ピアス',           'weapon_pierce',  [4, '溜め', 2, 4], [2, R, 4, 2]];
-  t[B.SHOT_TYPE_MAGNET]  = ['マグネット',       'weapon_magnet',  [1, A, 3, 3], [0, A, 3, 2]];
+  t[B.SHOT_TYPE_MAGNET]  = ['マグネット',       'weapon_magnet',  [1, A, 3, 3], [0, A, 1, 2]];
   t[B.SHOT_TYPE_PLASMA]  = ['プラズマ',         'weapon_plasma',  [4, A, 4, 3], null];
   return t;
 })();
