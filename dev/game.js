@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.25';
+const VERSION = '1.1.26';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1686,6 +1686,7 @@ class PlayerBulletSentry extends PlayerBullet {
   CollisionWall() { return false; }
   Render(res) { const n = Resource.BULLET_SENTRY; DrawRotaGraph3(I(this.m_position.x), I(this.m_position.y), idiv(res.GetPlayerBulletWidth(n), 2), idiv(res.GetPlayerBulletHeight(n), 2), 1.0, 1.0, this.m_angle, res.GetPlayerBulletTexture(n), true); }
 }
+const GRAVITY_MAX_SIZE = 1.25;   // v1.1.26：メインの効果範囲（当たり判定 80×この値）と見た目を 1.25 倍（原作 1.0）
 const GRAVITY_KEEP_COUNT = 20.0; // v1.1.24：メインが広がりきった後の持続を 2 倍（原作 10 フレーム）
 const CSPARK_SPREAD = 0.1;       // v1.1.24：チェインスパークのサブは 1 回の発射で 2 発（左右に ±0.1 rad）。v1.1.25 でメインは 1 発に戻した
 class PlayerBulletGravity extends PlayerBullet {
@@ -1702,7 +1703,7 @@ class PlayerBulletGravity extends PlayerBullet {
       this.m_range += this.m_speed * GetTimeRate();
       if (PlayerCannon.m_shotRange[this.m_property] < this.m_range && this.m_collisionState === 0) this.m_collisionState = 1;
       if (this.m_collisionState === 0) { this.m_position.x += this.m_velocity.x * GetTimeRate(); this.m_position.y += this.m_velocity.y * GetTimeRate(); }
-      else if (this.m_collisionState === 1) { this.m_gravitySize += 0.1; this.m_size = 80.0 * this.m_gravitySize; if (this.m_gravitySize > 1.0) { this.m_gravitySize = 1.0; this.m_collisionState++; } }
+      else if (this.m_collisionState === 1) { this.m_gravitySize += 0.1; this.m_size = 80.0 * this.m_gravitySize; if (this.m_gravitySize > GRAVITY_MAX_SIZE) { this.m_gravitySize = GRAVITY_MAX_SIZE; this.m_collisionState++; } }
       else if (this.m_collisionState === 2) { this.m_count += 1.0 * GetTimeRate(); if (this.m_count > GRAVITY_KEEP_COUNT) { this.destroy(); return; } }
       this.m_addAngle += M_PI / 180.0 * 5.0;
     } else {
@@ -3841,8 +3842,18 @@ const ShotPanel = (() => {
       `<tr><th scope="row">リロード</th><td>${stars(f[2])}</td>${side(2)}</tr>` +
       `<tr><th scope="row">射程</th><td>${stars(f[3])}</td>${side(3)}</tr>`;
   }
+  // v1.1.26：デバッグ用の武器の選択欄（リリース時に消す。原作の開発用キー M / N も同じ）
+  let sel = null;
+  function initSelect() {
+    sel = document.getElementById('dbgweapon'); if (!sel) return;
+    for (const k of Object.keys(SHOT_INFO).map(Number).sort((a, b) => a - b)) { const o = document.createElement('option'); o.value = String(k); o.textContent = SHOT_INFO[k][0]; sel.appendChild(o); }
+    sel.addEventListener('change', () => {
+      g_bulletType = Number(sel.value);
+      const sc = document.getElementById('screen'); if (sc && !document.body.classList.contains('touch')) sc.focus();
+    });
+  }
   function update() {
-    if (!el) { el = document.getElementById('shotinfo'); side = document.getElementById('side'); }
+    if (!el) { el = document.getElementById('shotinfo'); side = document.getElementById('side'); initSelect(); }
     const sc = Scene.list[Scene.list.length - 1];
     const play = sc instanceof PlayScene;
     if (play !== shown) { side.classList.toggle('hidden', !play); shown = play; if (!play) type = -1; }
@@ -3850,6 +3861,7 @@ const ShotPanel = (() => {
     if (!play) return;
     if (g_bulletType !== type) {
       const first = type === -1; type = g_bulletType; render(type);
+      if (sel && sel.value !== String(type)) sel.value = String(type);
       if (!first) { el.classList.remove('changed'); void el.offsetWidth; el.classList.add('changed'); }
     }
   }
