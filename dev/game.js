@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.35';
+const VERSION = '1.1.36';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -153,8 +153,11 @@ function GetNowCount() { return Math.floor(performance.now()); }
 
 /* ---------- サウンド ---------- */
 const DX_PLAYTYPE_BACK = 1, DX_PLAYTYPE_LOOP = 3;
-const SOUND = { muted: false, unlocked: false, list: [] };
+const SOUND = { muted: false, unlocked: false, list: [], volume: 1 };
 try { SOUND.muted = localStorage.getItem('direcshot_mute') === '1'; } catch (_) {}
+// v1.1.36：音量（0〜1、10%刻み）。BGM と効果音をまとめて調整する
+try { const v = parseInt(localStorage.getItem('direcshot_volume'), 10); if (v >= 0 && v <= 100) SOUND.volume = v / 100; } catch (_) {}
+function _gainValue() { return SOUND.muted ? 0 : SOUND.volume; }
 // 効果音（Resource/SE）は、http(s) で開いたときは Web Audio で鳴らす（v1.1.5：処理落ち対策）。
 // iPhone の Safari では HTMLAudio の頭出し・再生が重く、連続して鳴らすと処理落ちするため。
 // file:// では音声ファイルを読み込めない（fetch 不可）ため、従来どおり HTMLAudio を使う。BGM は長くメモリを使うので HTMLAudio のまま。
@@ -162,7 +165,7 @@ const AC = window.AudioContext || window.webkitAudioContext;
 const WA = (/^https?:$/.test(location.protocol) && AC) ? new AC() : null;
 let WA_GAIN = null;
 if (WA) {
-  WA_GAIN = WA.createGain(); WA_GAIN.connect(WA.destination); WA_GAIN.gain.value = SOUND.muted ? 0 : 1;
+  WA_GAIN = WA.createGain(); WA_GAIN.connect(WA.destination); WA_GAIN.gain.value = _gainValue();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} // 従来（HTMLAudio）と同じく消音モードでも鳴らす
 }
 function _decode(buf) { return new Promise((ok, ng) => { const r = WA.decodeAudioData(buf, ok, ng); if (r && r.then) r.then(ok, ng); }); }
@@ -174,8 +177,19 @@ function LoadSoundMem(path, bufNum) {
     SOUND.list.push(h); return h;
   }
   const h = { src, pool: [], idx: 0, last: null };
-  for (let i = 0; i < n; i++) { const a = new Audio(); a.preload = 'auto'; a.src = src; h.pool.push(a); }
+  for (let i = 0; i < n; i++) { const a = new Audio(); a.preload = 'auto'; a.src = src; _routeAudio(a); h.pool.push(a); }
   SOUND.list.push(h); return h;
+}
+// v1.1.36：iPhone の Safari では HTMLAudio の volume を変えられないため、http(s) では BGM も Web Audio の音量（WA_GAIN）を通す。
+// file:// では Web Audio を使わないので、HTMLAudio の volume で音量を変える
+function _routeAudio(a) {
+  if (WA) { try { WA.createMediaElementSource(a).connect(WA_GAIN); a._routed = true; } catch (_) {} }
+  if (!a._routed) a.volume = SOUND.volume;
+}
+function setVolume(v) {
+  SOUND.volume = v; for (const h of SOUND.list) if (h.pool) for (const a of h.pool) if (!a._routed) a.volume = v;
+  if (WA_GAIN) WA_GAIN.gain.value = _gainValue();
+  try { localStorage.setItem('direcshot_volume', String(Math.round(v * 100))); } catch (_) {}
 }
 function _waPlay(h, loop) {
   if (!h.buf || WA.state !== 'running') return;     // 再生開始前（自動再生制限中）に鳴らした分は捨てる
@@ -205,7 +219,7 @@ function StopSoundMem(h) {
 function CheckSoundMem(h) { if (!h) return 0; if (h.wa) return h.srcs.length ? 1 : 0; return h.pool.some(a => !a.paused && !a.ended) ? 1 : 0; }
 function setMuted(m) {
   SOUND.muted = m; for (const h of SOUND.list) if (h.pool) for (const a of h.pool) a.muted = m;
-  if (WA_GAIN) WA_GAIN.gain.value = m ? 0 : 1;
+  if (WA_GAIN) WA_GAIN.gain.value = _gainValue();
   try { localStorage.setItem('direcshot_mute', m ? '1' : '0'); } catch (_) {}
 }
 // ブラウザの自動再生制限：最初の操作で、再生待ちのループBGMを開始する
@@ -4301,6 +4315,8 @@ let g_pInput = null, g_pResource = null;
   const muteBtn = document.getElementById('mute');
   const syncMute = () => { muteBtn.textContent = SOUND.muted ? '音：オフ' : '音：オン'; muteBtn.setAttribute('aria-pressed', SOUND.muted ? 'true' : 'false'); };
   muteBtn.addEventListener('click', () => { setMuted(!SOUND.muted); syncMute(); });
+  const volSel = document.getElementById('volume'); // v1.1.36：音量（10%刻み）
+  if (volSel) { volSel.value = String(Math.round(SOUND.volume * 10) * 10); volSel.addEventListener('change', () => { setVolume(parseInt(volSel.value, 10) / 100); const sc = document.getElementById('screen'); if (sc && !document.body.classList.contains('touch')) sc.focus(); }); }
   syncMute();
 
   /* ---- 1フレーム（Main.cpp のループ本体） ---- */
