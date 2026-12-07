@@ -19,7 +19,7 @@ Direcshot 作業用スクリプト（dev フォルダー）
   2. python dev\build.py X.Y.Z
      → direcshot_vX.Y.Z.html ができ、元の direcshot_v（旧）.html は削除される。
   3. README_v（旧）.txt の名前を README_vX.Y.Z.txt に変え、更新履歴を書き足す。
-  4. index.html の中のバージョン番号（4か所）を書き換える。
+  4. index.html の中のバージョン番号（すべて）を書き換える。
 
 ■ 確認用スクリプト（sim フォルダー）
   どれも、最初の引数に確認する HTML のパスを指定します。
