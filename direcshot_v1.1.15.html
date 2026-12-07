@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.14</title>
+<title>Direcshot - ディレクショット - v1.1.15</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.14';
+const VERSION = '1.1.15';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -2113,6 +2113,7 @@ function enemyCommonInit(e, posX, posY, life, type, prop) {
   e.m_position.x = posX; e.m_position.y = posY; e.m_enemyType = type; e.m_enemyProperty = prop; e.m_life = life; e.m_size = TESTENEMY_SIZE; e.m_step = 0; e.m_count = 0;
 }
 
+const OBSTACLE_SHOT_INTERVAL = 120;
 class Enemy1 extends Enemy {
   constructor(posX, posY, life, type, prop) {
     super(); this.m_position.x = posX; this.m_position.y = posY; dirVelocity(this, type);
@@ -2123,7 +2124,12 @@ class Enemy1 extends Enemy {
   Exec() {
     if (enemyDeathStep(this)) return;
     this.power = this.m_life / 20;
-    if (this.m_enemyProperty === ENEMY_PROPERTY_3) this.m_size = TESTENEMY_SIZE * this.power * 2;
+    if (this.m_enemyProperty === ENEMY_PROPERTY_3) {
+      this.m_size = TESTENEMY_SIZE * this.power * 2;
+      // v1.1.15：動かない障害物（Stage2 のジグザグ）は 2 秒ごとに真下へ撃つ（弾は下端から）
+      this.m_shotCount = (this.m_shotCount || 0) + GetTimeRate();
+      if (this.m_shotCount >= OBSTACLE_SHOT_INTERVAL) { this.m_shotCount -= OBSTACLE_SHOT_INTERVAL; new EnemyBulletNormal({ x: this.m_position.x, y: this.m_position.y + this.m_size }, M_PI, 0); }
+    }
     if (this.m_enemyProperty === ENEMY_PROPERTY_4) { if (this.m_position.x < WINDOW_WIDTH / 2) this.m_angle += 0.05; else this.m_angle -= 0.05; }
     this.m_position.x += this.m_velocity.x * GetTimeRate(); this.m_position.y += this.m_velocity.y * GetTimeRate();
     if (enemyOut(this)) { EndCombo(); this.destroy(); return; }
@@ -2431,16 +2437,44 @@ class Enemy11 extends Enemy {
   }
   Render(res) { enemyStdRender(this, res, ENEMT_SQUARE); }
 }
+// v1.1.15：ボス2は 1 体で登場し、体力が最初の半分以下で 2 体、さらにその半分以下で各 2 体（計 4 体）に分裂する。
+// 分裂した各体は別々の体力（原作は 2 体で体力を共有）。大きさは各体の体力に比例（原作どおり）。
+// 弾は自機の移動を見越して撃つ（偏差射撃）。
+const ENEMY12_SPLIT_MAX = 2;
+function enemy12Lead(from, speed) {
+  const pp = PlayerTask.GetPlayerCannonPos(), pv = Enemy12.m_playerVel;
+  const dx = pp.x - from.x, dy = pp.y - from.y;
+  const a = pv.x * pv.x + pv.y * pv.y - speed * speed, b = 2 * (dx * pv.x + dy * pv.y), c = dx * dx + dy * dy;
+  let t = 0;
+  if (Math.abs(a) < 1e-6) t = b < 0 ? -c / b : 0;
+  else { const disc = b * b - 4 * a * c; if (disc >= 0) { const r = Math.sqrt(disc), t1 = (-b - r) / (2 * a), t2 = (-b + r) / (2 * a); t = Math.min(t1, t2) > 0 ? Math.min(t1, t2) : Math.max(t1, t2, 0); } }
+  return { x: pp.x + pv.x * t, y: pp.y + pv.y * t };
+}
 class Enemy12 extends Enemy {
-  constructor(posX, posY, life, type, prop) {
+  constructor(posX, posY, life, type, prop, gen = 0, baseLife = life) {
     super(); this.m_position.x = posX; this.m_position.y = posY; this.m_velocity = { x: 0, y: 0 }; this.m_speed = 0.0; this.m_angle = 0.0;
-    this.m_enemyType = type; this.m_life = life; this.m_size = 50; this.m_step = 0; this.m_count = 0; this.power = this.m_life; Enemy12.m_hp = this.m_life; this.m_enemyProperty = prop;
+    this.m_enemyType = type; this.m_life = life; this.m_size = 50; this.m_step = 0; this.m_count = 0; this.power = this.m_life; this.m_enemyProperty = prop;
+    this.m_gen = gen; this.m_baseLife = baseLife;
     if (type === SPECIAL1) { this.m_velocity.x = GetRand(9) + 1; this.m_velocity.y = 10 - this.m_velocity.x; }
     if (type === SPECIAL2) { this.m_velocity.x = -(GetRand(9) + 1); this.m_velocity.y = -(10 - this.m_velocity.x); }
     this.m_collisionFlagPlayer = false;
   }
   Exec() {
     if (enemyDeathStep(this)) return;
+    // 自機の速度（偏差射撃用。フレームごとに 1 回だけ更新）
+    if (Enemy12.m_velFrame !== g_frameSerial) {
+      const pp = PlayerTask.GetPlayerCannonPos(), lp = Enemy12.m_lastPlayer;
+      Enemy12.m_playerVel = lp ? { x: (pp.x - lp.x) / Math.max(GetTimeRate(), 0.01), y: (pp.y - lp.y) / Math.max(GetTimeRate(), 0.01) } : { x: 0, y: 0 };
+      Enemy12.m_lastPlayer = { x: pp.x, y: pp.y }; Enemy12.m_velFrame = g_frameSerial;
+    }
+    // 分裂
+    if (this.m_gen < ENEMY12_SPLIT_MAX && this.m_life > 0 && this.m_life <= this.m_baseLife / Math.pow(2, this.m_gen + 1)) {
+      this.m_gen++;
+      const c = new Enemy12(this.m_position.x, this.m_position.y, this.m_life, this.m_enemyType, this.m_enemyProperty, this.m_gen, this.m_baseLife);
+      const a = GetRand(359) * M_PI / 180, sp = 6;
+      this.m_velocity.x = sp * cos(a); this.m_velocity.y = sp * sin(a); c.m_velocity.x = -this.m_velocity.x; c.m_velocity.y = -this.m_velocity.y;
+      this.m_step = 0; this.m_count = 0; c.m_step = 0; c.m_count = 0; c.m_angle = this.m_angle + M_PI / 2;
+    }
     const v = this.m_velocity, k = () => (10 - this.m_life / 40);
     switch (this.m_step) {
       case 0: if (this.m_count > 60 * 5) { this.m_step = 1; this.m_count = 0; } this.m_count++; break;
@@ -2451,7 +2485,7 @@ class Enemy12 extends Enemy {
         break;
       case 3:
         if (this.m_count > 100) {
-          const pp = PlayerTask.GetPlayerCannonPos();
+          const pp = enemy12Lead(this.m_position, 10.0);
           new EnemyBulletNormal(this.m_position, atan2(pp.y - this.m_position.y, pp.x - this.m_position.x) - ANGLE_RIGHT, 0);
           this.m_count = 0; v.x = 0.1; v.y = 0.1; this.m_step = 4;
         }
@@ -2475,8 +2509,6 @@ class Enemy12 extends Enemy {
     this.power = this.m_life / 120; this.m_angle += 0.05;
     DrawCircle(this.m_position.x - g_worldPos.x, this.m_position.y - g_worldPos.y, this.m_size, 0x00ffff, false);
     this.m_size = 50 * this.power;
-    if (Enemy12.m_hp > this.m_life) Enemy12.m_hp = this.m_life;
-    if (this.m_life >= Enemy12.m_hp) this.m_life = Enemy12.m_hp;
   }
   Render(res) {
     if (this.m_deathCount === -1) {
@@ -2486,7 +2518,7 @@ class Enemy12 extends Enemy {
     } else enemyDrawDeath(this, res);
   }
 }
-Enemy12.m_hp = 0;
+Enemy12.m_playerVel = { x: 0, y: 0 }; Enemy12.m_lastPlayer = null; Enemy12.m_velFrame = -1;
 function enemy13Radius(e) {
   switch (e.m_enemyType) {
     case RIGHT_LOW_SPD: e.m_radius = 0; e.m_interval = -0.02; break;
@@ -3023,14 +3055,14 @@ EnemyManagerTask.prototype.ReadStageData3 = function () {
  this.AddEnemyDataListAbsPos( 90600, ENEMY_SHOT, 320, -14700, 3, BOT_LOW_SPD, ENEMY_PROPERTY_1); // v1.1.13：原作 89100（中ボス後の道のつなぎ直しで画面のはるか上に出て即座に消えていたため遅らせた）
  this.AddEnemyDataListAbsPos( 93300, ENEMY_SHOT, 320, -15300, 8, SPECIAL1, ENEMY_PROPERTY_1); // v1.1.13：原作 92000。画面のはるか上で作られ即座に消えていたため、画面の少し上に来る時刻に遅らせた
  this.AddEnemyDataListAbsPos( 95900, ENEMY_SHOT, 320, -15800, 8, SPECIAL2, ENEMY_PROPERTY_1); // v1.1.13：原作 95000（同上）
- this.AddEnemyDataListAbsPos( 100300, ENEMY_STRAIGHT, 320, -16500, 20, -1, ENEMY_PROPERTY_3); // v1.1.13：原作 99000（同上）
- this.AddEnemyDataListRelPos( 108000, ENEMY_STRAIGHT, 320, -100, 30, -1, ENEMY_PROPERTY_3);
- this.AddEnemyDataListRelPos( 117000, ENEMY_STRAIGHT, 320, -100, 40, -1, ENEMY_PROPERTY_3);
- this.AddEnemyDataListRelPos( 126000, ENEMY_STRAIGHT, 320, -100, 50, -1, ENEMY_PROPERTY_3);
+ this.AddEnemyDataListAbsPos( 100300, ENEMY_STRAIGHT, 320, -16500, 40, -1, ENEMY_PROPERTY_3); // v1.1.13：原作 99000（同上） / v1.1.15：体力 2 倍
+ this.AddEnemyDataListRelPos( 108000, ENEMY_STRAIGHT, 320, -100, 60, -1, ENEMY_PROPERTY_3); // v1.1.15：体力 2 倍（原作 30。大きさも体力に比例して 2 倍）
+ this.AddEnemyDataListRelPos( 117000, ENEMY_STRAIGHT, 320, -100, 80, -1, ENEMY_PROPERTY_3); // v1.1.15：体力 2 倍（原作 40。大きさも体力に比例して 2 倍）
+ this.AddEnemyDataListRelPos( 126000, ENEMY_STRAIGHT, 320, -100, 100, -1, ENEMY_PROPERTY_3); // v1.1.15：体力 2 倍（原作 50。大きさも体力に比例して 2 倍）
  this.AddWorningData(13000);
  this.AddLoopSoundData(13500, BGM_RANK);
  this.AddEnemyDataListRelPos( 140000, BOSS2, 620, -140, 400, SPECIAL1, ENEMY_PROPERTY_1);
- this.AddEnemyDataListRelPos( 140000, BOSS2, 20, -140, 400, SPECIAL2, ENEMY_PROPERTY_1);
+ // v1.1.15：ボス2は 1 体で登場して分裂するため、原作の 2 体目（20, -140, SPECIAL2）は出さない
  this.AddLoopSoundData(140000, BGM_GAME_PLAY_BOSS);
  this.AddNextStateList(idiv(LINE_3_1,2)+1, 78600);
  this.AddBonusZoneDataList(140000); // v1.1.11：原作は 131000 でボス（140000）より前にリザルトになっていたため、Stage1 と同じくボスの出現時刻に合わせる
@@ -4009,6 +4041,7 @@ const HudPanel = (() => {
 /* =========================================================
    Main.cpp 移植（メインループ）＋ ブラウザ用シェル
    ========================================================= */
+let g_frameSerial = 0; // v1.1.15：フレーム番号（ボス2の自機速度の計算用）
 let anyKeyEdge = false;
 let g_pInput = null, g_pResource = null;
 (function () {
@@ -4133,6 +4166,7 @@ let g_pInput = null, g_pResource = null;
   /* ---- 1フレーム（Main.cpp のループ本体） ---- */
   let alphaPause = 0, alphaSpeed = 5;
   function frame() {
+    g_frameSerial++;
     anyKeyEdge = pendingKeyEdge; pendingKeyEdge = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);       // ClearDrawScreen
