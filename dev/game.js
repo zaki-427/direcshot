@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.29';
+const VERSION = '1.1.30';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1084,6 +1084,8 @@ class PlayerTask extends Task {
       if (g_barrierState === BARRIER_OFF || (g_barrierState === BARRIER_FORCE_OFF && g_barrierNUseFrame > 0)) {
         const fF = cannon.GetRapidFireFlag(PlayerCannon.CANNON_FORWAR), fS = cannon.GetRapidFireFlag(PlayerCannon.CANNON_SIDE);
         pierceUpdate(this, cannon, pushFlag[1] === BUTTON_PUSH || pushFlag[1] === BUTTON_PUSH_NOW); // v1.1.28
+        // v1.1.30：プラズマの全方位弾は押し直したときだけ（押した瞬間に立て、撃ったら下ろす。オートの武器は押した次のフレームから撃つため）
+        if (pushFlag[1] === BUTTON_PUSH_NOW) g_frontPushNow = true; else if (pushFlag[1] !== BUTTON_PUSH) g_frontPushNow = false;
         if ((pushFlag[1] === BUTTON_PUSH && fF) || (pushFlag[1] === BUTTON_PUSH_NOW && !fF) || g_triggerHappyFlag) cannon.Shoot(g_bulletType, P.m_bPowerUpFlag, PlayerCannon.CANNON2_FORWARD, -10.0, -20.0, 0.0);
         if ((pushFlag[2] === BUTTON_PUSH && fF) || (pushFlag[2] === BUTTON_PUSH_NOW && !fF) || g_triggerHappyFlag) cannon.Shoot(g_bulletType, P.m_bPowerUpFlag, PlayerCannon.CANNON3_FORWARD, 10.0, -20.0, 0.0);
         if ((pushFlag[0] === BUTTON_PUSH && fS) || (pushFlag[0] === BUTTON_PUSH_NOW && !fS) || g_triggerHappyFlag) cannon.Shoot(g_bulletType, P.m_bPowerUpFlag, PlayerCannon.CANNON1_SIDE, -40.0, 0.0, -M_PI / 2);
@@ -1936,10 +1938,13 @@ function magnetRender() {
 // --- プラズマ：バリアゲージを使う（前方のみ、横は発射なし）。
 // 半分以上：50% を使い、全方位にチェインスパーク型の弾（v1.1.29：MAX の大きな弾は廃止）。
 // それ以下：2% を使い、ノーマル型の弾（連射が速い）。2% 以下では撃てない
+// v1.1.30：全方位弾はバースト（押した瞬間だけ）。押し続けている間は、ゲージ半分以上でも 2% の連射弾
+let g_frontPushNow = false;
 const PLASMA_COLOR = 0xff4fd8, PLASMA_SPARK_NUM = 12;
 function plasmaShoot(post, a, prop) {
   const M = BARRIERGAUGE_MAX, G = g_barrierGauge;
-  if (G >= M / 2) { g_barrierGauge -= M * 0.5; for (let k = 0; k < PLASMA_SPARK_NUM; k++) new PlayerBulletPlasmaSpark(post, a + k * 2 * M_PI / PLASMA_SPARK_NUM, prop, 8); }
+  const fresh = g_frontPushNow; g_frontPushNow = false;
+  if (G >= M / 2 && fresh) { g_barrierGauge -= M * 0.5; for (let k = 0; k < PLASMA_SPARK_NUM; k++) new PlayerBulletPlasmaSpark(post, a + k * 2 * M_PI / PLASMA_SPARK_NUM, prop, 8); }
   else if (G > M * 0.02) { g_barrierGauge -= M * 0.02; new PlayerBulletPlasmaShot(post, a, prop, 5); }
 }
 class PlayerBulletPlasmaShot extends PlayerBulletNormal {
