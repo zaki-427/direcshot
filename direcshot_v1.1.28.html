@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.27</title>
+<title>Direcshot - ディレクショット - v1.1.28</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -35,7 +35,7 @@
   #side.hidden { visibility: hidden; }
   #hudbox { padding: 16px; border: 1px solid #767676; border-radius: 8px; background: #000; }
   #hud { display: block; width: 256px; height: 156px; }
-  /* v1.1.27：デバッグ用の武器の選択欄（リリース時に消す） */
+  /* v1.1.28：デバッグ用の武器の選択欄（リリース時に消す） */
   #dbgbox { display: flex; flex-direction: column; gap: 4px; }
   #dbgbox label { font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
   #dbgweapon { font: inherit; font-size: 16px; line-height: 1.5; min-height: 44px; padding: 4px 8px; color: #1A1A1A; background: #FFFFFF; border: 1px solid #767676; border-radius: 8px; }
@@ -160,7 +160,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.27';
+const VERSION = '1.1.28';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -515,7 +515,10 @@ const MAX_NAME_SIZE = 6, MAX_RANKING = 5;
 const ITEM_TYPE_KARI = 0, ITEM_TYPE_RAND = -1, ITEM_TYPE_SCORE_100 = 1, ITEM_TYPE_SCORE_1000 = 2, ITEM_TYPE_SCORE_5000 = 3, ITEM_TYPE_SCORE_10000 = 4,
   ITEM_TYPE_RECOVERY_30 = 5, ITEM_TYPE_RECOVERY_50 = 6, ITEM_TYPE_RECOVERY_100 = 7, ITEM_TYPE_ONE_UP = 8, ITEM_TYPE_BOMB_UP = 9,
   ITEM_TYPE_SHOT_NOMAL = 10, ITEM_TYPE_SHOT_MISSILE = 11, ITEM_TYPE_SHOT_PHOENIX = 12, ITEM_TYPE_SHOT_LAZER = 13, ITEM_TYPE_SHOT_SNIPER = 14,
-  ITEM_TYPE_SHOT_SWORD = 15, ITEM_TYPE_SHOT_SENTRY = 16, ITEM_TYPE_SHOT_GRAVITY = 17, ITEM_TYPE_SHOT_CSPARK = 18, ITEM_TYPE_SHOT_SETRAND = 19, ITEM_TOTAL = 20;
+  ITEM_TYPE_SHOT_SWORD = 15, ITEM_TYPE_SHOT_SENTRY = 16, ITEM_TYPE_SHOT_GRAVITY = 17, ITEM_TYPE_SHOT_CSPARK = 18, ITEM_TYPE_SHOT_SETRAND = 19,
+  ITEM_TYPE_SHOT_PIERCE = 20, ITEM_TYPE_SHOT_MAGNET = 21, ITEM_TYPE_SHOT_PLASMA = 22, ITEM_TOTAL = 23; // v1.1.28：ピアス・マグネット・プラズマを追加
+// v1.1.28：武器アイテムの並び（ランダム・切り替わりの順）
+const WEAPON_ITEMS = [10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22];
 
 let g_gameState = STATE_START;
 let g_worldPos = { x: 0, y: 0 };
@@ -591,7 +594,7 @@ class Resource {
     this.m_helpTex = L(T + 'Menu/help_scene.png');
     this.m_nameEntryTex = [L(T + 'Ranking/nameEntry.png'), L(T + 'Ranking/nameEntry_obi.png')];
     this.m_backGroundTex = [L(T + 'stage1_vert.png')];
-    this.m_playerCannonTex = ['Player_Body', 'Player_Under', 'BeamCore', 'Beamframe', 'SniperCore', 'Sniperframe', 'bladeCore', 'bladeframe', 'SentryCore', 'Sentryframe', 'GravityCore', 'Gravityframe', 'ChainCore', 'Chainframe', 'PhoenixCore', 'Phoenixframe', 'MissileCore', 'Missileframe'].map(n => L(T + 'Player/' + n + '.png'));
+    this.m_playerCannonTex = ['Player_Body', 'Player_Under', 'BeamCore', 'Beamframe', 'SniperCore', 'Sniperframe', 'bladeCore', 'bladeframe', 'SentryCore', 'Sentryframe', 'GravityCore', 'Gravityframe', 'ChainCore', 'Chainframe', 'PhoenixCore', 'Phoenixframe', 'MissileCore', 'Missileframe', 'PierceCore', 'Pierceframe', 'MagnetCore', 'Magnetframe', 'PlasmaCore', 'Plasmaframe'].map(n => L(T + 'Player/' + n + '.png'));
     this.m_playerBulletTex = ['Bullet_1', 'Lazer/Lazer01', 'Lazer/Lazer02', 'Lazer/Lazer03', 'Lazer/Lazer04', 'Sniper', 'Sword', 'Zan', 'Sentry', 'Explosion/Explosion01', 'Explosion/Explosion02', 'Explosion/Explosion03', 'Explosion/Explosion04', 'Gravity_circle', 'Gravity_arrow', 'CSpark_mid', 'Phoenix/PNX00', 'Phoenix/PNX01', 'Phoenix/PNX02', 'Phoenix/PNX03', 'Phoenix/PNX04', 'Phoenix/PNX05', 'Phoenix/PNX06', 'Phoenix/PNX07', 'Missile'].map(n => L(T + 'Bullet/' + n + '.png'));
     this.m_newEnemyTex = []; this.m_newEnemyTex[ENEMY_LESSER] = L(T + 'Enemy/Lesser.png'); this.m_newEnemyTex[ENEMY_MIDDLE] = L(T + 'Enemy/Middle.png'); this.m_newEnemyTex[BOSS2] = L(T + 'Enemy/boss02stage.png');
     this.m_newBossTex = []; LoadDivGraph(T + 'Enemy/boss_anime.png', BOSS_TOTAL_ANIME, 4, 4, 128, 128, this.m_newBossTex);
@@ -607,6 +610,7 @@ class Resource {
     it[ITEM_TYPE_SHOT_NOMAL] = L(T + 'Item/weapon_normal.png'); it[ITEM_TYPE_SHOT_MISSILE] = L(T + 'Item/weapon_missile.png'); it[ITEM_TYPE_SHOT_PHOENIX] = L(T + 'Item/weapon_phoenix.png');
     it[ITEM_TYPE_SHOT_LAZER] = L(T + 'Item/waepon_beam.png'); it[ITEM_TYPE_SHOT_SNIPER] = L(T + 'Item/weapon_sniper.png'); it[ITEM_TYPE_SHOT_SWORD] = L(T + 'Item/weapon_blead.png');
     it[ITEM_TYPE_SHOT_SENTRY] = L(T + 'Item/weapon_sentry.png'); it[ITEM_TYPE_SHOT_GRAVITY] = L(T + 'Item/weapon_gravity.png'); it[ITEM_TYPE_SHOT_CSPARK] = L(T + 'Item/weapon_chain.png');
+    it[ITEM_TYPE_SHOT_PIERCE] = L(T + 'Item/weapon_pierce.png'); it[ITEM_TYPE_SHOT_MAGNET] = L(T + 'Item/weapon_magnet.png'); it[ITEM_TYPE_SHOT_PLASMA] = L(T + 'Item/weapon_plasma.png'); // v1.1.28
     this.m_wallTex = ['stagewall0', 'stagewall1', 'stagewall2', 'stagewall_breakpoint', 'stagewall_breakpoint_dark'].map(n => L(T + 'Wall/' + n + '.png'));
     this.m_interfaceTex = ['Info/pause', 'Info/return', 'UI/Frame', 'UI/Frame_mini', 'UI/Barrier_bar', 'UI/Barrier_bar', 'UI/Barrier_bar_mini', 'UI/Barrier_bar_mini', 'UI/Ship_count', 'UI/Bomb_count'].map(n => L(T + n + '.png'));
     this.m_cautionTex = L(T + 'Info/caution.png');
@@ -704,7 +708,7 @@ Resource.EFFECT_HIT = 20; Resource.EFFECT_PLAYER_DEATH = 30; Resource.EFFECT_PLA
 Object.assign(Resource, {
   PLAYER_NORMAL_BODY: 0, PLAYER_NORMAL_UNDER: 1, PLAYER_LAZER_BODY: 2, PLAYER_LAZER_UNDER: 3, PLAYER_SNIPER_BODY: 4, PLAYER_SNIPER_UNDER: 5, PLAYER_SWORD_BODY: 6, PLAYER_SWORD_UNDER: 7,
   PLAYER_SENTRY_BODY: 8, PLAYER_SENTRY_UNDER: 9, PLAYER_GRAVITY_BODY: 10, PLAYER_GRAVITY_UNDER: 11, PLAYER_CSPARK_BODY: 12, PLAYER_CSPARK_UNDER: 13, PLAYER_PHOENIX_BODY: 14, PLAYER_PHOENIX_UNDER: 15,
-  PLAYER_MISSILE_BODY: 16, PLAYER_MISSILE_UNDER: 17, PLAYER_TOTAL: 18,
+  PLAYER_MISSILE_BODY: 16, PLAYER_MISSILE_UNDER: 17, PLAYER_PIERCE_BODY: 18, PLAYER_PIERCE_UNDER: 19, PLAYER_MAGNET_BODY: 20, PLAYER_MAGNET_UNDER: 21, PLAYER_PLASMA_BODY: 22, PLAYER_PLASMA_UNDER: 23, PLAYER_TOTAL: 24,
   BULLET_NOAMAL: 0, BULLET_LAZER1: 1, BULLET_LAZER2: 2, BULLET_LAZER3: 3, BULLET_LAZER4: 4, BULLET_SNIPER: 5, BULLET_SWORD: 6, BULLET_ZAN: 7, BULLET_SENTRY: 8,
   BULLET_EXPLOSION1: 9, BULLET_EXPLOSION2: 10, BULLET_EXPLOSION3: 11, BULLET_EXPLOSION4: 12, BULLET_GRAVITY_M: 13, BULLET_GRAVITY_S: 14, BULLET_CSPARK: 15,
   BULLET_PHOENIX0: 16, BULLET_PHOENIX1: 17, BULLET_PHOENIX2: 18, BULLET_PHOENIX3: 19, BULLET_PHOENIX4: 20, BULLET_PHOENIX5: 21, BULLET_PHOENIX6: 22, BULLET_PHOENIX7: 23, BULLET_MISSILE: 24, BULLET_TOTAL: 25,
@@ -1234,6 +1238,7 @@ class PlayerTask extends Task {
       if (g_barrierGauge > BARRIERGAUGE_MAX) { g_barrierGauge = BARRIERGAUGE_MAX; if (g_barrierState === BARRIER_FORCE_OFF) g_barrierState = BARRIER_OFF; }
       if (g_barrierState === BARRIER_OFF || (g_barrierState === BARRIER_FORCE_OFF && g_barrierNUseFrame > 0)) {
         const fF = cannon.GetRapidFireFlag(PlayerCannon.CANNON_FORWAR), fS = cannon.GetRapidFireFlag(PlayerCannon.CANNON_SIDE);
+        pierceUpdate(this, cannon, pushFlag[1] === BUTTON_PUSH || pushFlag[1] === BUTTON_PUSH_NOW); // v1.1.28
         if ((pushFlag[1] === BUTTON_PUSH && fF) || (pushFlag[1] === BUTTON_PUSH_NOW && !fF) || g_triggerHappyFlag) cannon.Shoot(g_bulletType, P.m_bPowerUpFlag, PlayerCannon.CANNON2_FORWARD, -10.0, -20.0, 0.0);
         if ((pushFlag[2] === BUTTON_PUSH && fF) || (pushFlag[2] === BUTTON_PUSH_NOW && !fF) || g_triggerHappyFlag) cannon.Shoot(g_bulletType, P.m_bPowerUpFlag, PlayerCannon.CANNON3_FORWARD, 10.0, -20.0, 0.0);
         if ((pushFlag[0] === BUTTON_PUSH && fS) || (pushFlag[0] === BUTTON_PUSH_NOW && !fS) || g_triggerHappyFlag) cannon.Shoot(g_bulletType, P.m_bPowerUpFlag, PlayerCannon.CANNON1_SIDE, -40.0, 0.0, -M_PI / 2);
@@ -1309,12 +1314,16 @@ class PlayerTask extends Task {
         case B.SHOT_TYPE_GRAVITY: cannonTex = Resource.PLAYER_GRAVITY_BODY; break;
         case B.SHOT_TYPE_CSPARK: cannonTex = Resource.PLAYER_CSPARK_BODY; break;
         case B.SHOT_TYPE_MISSILE: cannonTex = Resource.PLAYER_MISSILE_BODY; break;
+        case B.SHOT_TYPE_PIERCE: cannonTex = Resource.PLAYER_PIERCE_BODY; break;
+        case B.SHOT_TYPE_MAGNET: cannonTex = Resource.PLAYER_MAGNET_BODY; break;
+        case B.SHOT_TYPE_PLASMA: cannonTex = Resource.PLAYER_PLASMA_BODY; break;
         default: cannonTex = 0;
       }
       if (g_playerDeathState % (PLAYER_NOT_DEATH_MARGIN * 2) > PLAYER_NOT_DEATH_MARGIN) SetDrawBlendMode(DX_BLENDMODE_ALPHA, 150);
       DrawRotaGraph3(I(post.x), I(post.y), idiv(res.GetPlayerCannonWidth(), 2), idiv(res.GetPlayerCannonHeight(), 2), this.m_playerScale * this.m_playerScaleAnimation, this.m_playerScale, cannon.GetAngle(), res.GetPlayerCannonTexture(cannonTex), true, false);
       DrawRotaGraph2(I(post.x), I(post.y), idiv(res.GetPlayerCannonWidth(), 2), idiv(res.GetPlayerCannonHeight(), 2), this.m_playerScale, cannon.GetAngle(), res.GetPlayerCannonTexture(cannonTex + 1), true, false);
       SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+      pierceChargeRender(this, cannon);
       if (g_barrierState !== BARRIER_FORCE_OFF) {
         if (g_barrierState === BARRIER_ON) SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
         else if (g_barrierState === BARRIER_OFF) SetDrawBlendMode(DX_BLENDMODE_ALPHA, g_barrierNUseFrame / BARRIER_NOT_USE_FRAME * 255.0);
@@ -1390,17 +1399,22 @@ class PlayerCannon {
     const set = (arr, t, f, s) => { arr[F + t * D] = f; arr[S + t * D] = s; };
     set(R, B.SHOT_TYPE_NOMAL, 500, 250); set(R, B.SHOT_TYPE_PHOENIX, 500, 70); set(R, B.SHOT_TYPE_LAZER, 300, 300); set(R, B.SHOT_TYPE_SNIPER, 300, 250); set(R, B.SHOT_TYPE_SWORD, 400, 10);
     set(R, B.SHOT_TYPE_SENTRY, 320, 320); set(R, B.SHOT_TYPE_GRAVITY, 250, 250); set(R, B.SHOT_TYPE_CSPARK, 300, 300); set(R, B.SHOT_TYPE_MISSILE, 400, 400);
+    set(R, B.SHOT_TYPE_PIERCE, 500, 250); set(R, B.SHOT_TYPE_MAGNET, 350, 350); set(R, B.SHOT_TYPE_PLASMA, 400, 0); // v1.1.28
     set(Dm, B.SHOT_TYPE_NOMAL, 5, 5); set(Dm, B.SHOT_TYPE_PHOENIX, 30, 1); set(Dm, B.SHOT_TYPE_LAZER, 2, 2); set(Dm, B.SHOT_TYPE_SNIPER, 15, 5); set(Dm, B.SHOT_TYPE_SWORD, 10, 10);
     set(Dm, B.SHOT_TYPE_SENTRY, 3, 3); set(Dm, B.SHOT_TYPE_GRAVITY, 4, 4); set(Dm, B.SHOT_TYPE_CSPARK, 1, 1); set(Dm, B.SHOT_TYPE_MISSILE, 0, 0);
+    set(Dm, B.SHOT_TYPE_PIERCE, 3, 5); set(Dm, B.SHOT_TYPE_MAGNET, 3, 3); set(Dm, B.SHOT_TYPE_PLASMA, 5, 0); // v1.1.28（ピアスの前方は溜めで 3〜20）
     this.m_oneShotFlag = []; const O = this.m_oneShotFlag;
     O[B.SHOT_TYPE_NOMAL] = false; O[B.SHOT_TYPE_PHOENIX] = true; O[B.SHOT_TYPE_LAZER] = true; O[B.SHOT_TYPE_SNIPER] = true; O[B.SHOT_TYPE_SWORD] = true;
     O[B.SHOT_TYPE_SENTRY] = true; O[B.SHOT_TYPE_GRAVITY] = true; O[B.SHOT_TYPE_CSPARK] = false; O[B.SHOT_TYPE_MISSILE] = false;
+    O[B.SHOT_TYPE_PIERCE] = false; O[B.SHOT_TYPE_MAGNET] = false; O[B.SHOT_TYPE_PLASMA] = true; // v1.1.28
     this.m_rapidFireFlag = []; const RF = this.m_rapidFireFlag;
     set(RF, B.SHOT_TYPE_NOMAL, true, false); set(RF, B.SHOT_TYPE_PHOENIX, false, true); set(RF, B.SHOT_TYPE_LAZER, false, false); set(RF, B.SHOT_TYPE_SNIPER, false, false); set(RF, B.SHOT_TYPE_SWORD, false, false);
     set(RF, B.SHOT_TYPE_SENTRY, false, false); set(RF, B.SHOT_TYPE_GRAVITY, false, true); set(RF, B.SHOT_TYPE_CSPARK, true, true); set(RF, B.SHOT_TYPE_MISSILE, false, false);
+    set(RF, B.SHOT_TYPE_PIERCE, false, false); set(RF, B.SHOT_TYPE_MAGNET, true, true); set(RF, B.SHOT_TYPE_PLASMA, true, false); // v1.1.28
     this.m_shotInterval = []; const SI = this.m_shotInterval;
     set(SI, B.SHOT_TYPE_NOMAL, 20, 20); set(SI, B.SHOT_TYPE_PHOENIX, 180, 1); set(SI, B.SHOT_TYPE_LAZER, 50, 30); set(SI, B.SHOT_TYPE_SNIPER, 60, 20); set(SI, B.SHOT_TYPE_SWORD, 80, 60);
     set(SI, B.SHOT_TYPE_SENTRY, 120, 120); set(SI, B.SHOT_TYPE_GRAVITY, 30, 12.5); /* v1.1.24：サブの連射を 2 倍（原作 25） */ set(SI, B.SHOT_TYPE_CSPARK, 15, 15); set(SI, B.SHOT_TYPE_MISSILE, 40, 40);
+    set(SI, B.SHOT_TYPE_PIERCE, 20, 20); set(SI, B.SHOT_TYPE_MAGNET, 12, 12); set(SI, B.SHOT_TYPE_PLASMA, 10, 9999); // v1.1.28
   }
   GetPosition() { return { x: this.m_position.x, y: this.m_position.y }; }
   GetAngle() { return this.m_angle; }
@@ -1442,6 +1456,10 @@ class PlayerCannon {
       case B.SHOT_TYPE_GRAVITY: new PlayerBulletGravity(post, a, prop, dmg); break;
       case B.SHOT_TYPE_CSPARK: if (fwd) new PlayerBulletCSpark(post, a, prop, dmg); else { new PlayerBulletCSpark(post, a - CSPARK_SPREAD, prop, dmg); new PlayerBulletCSpark(post, a + CSPARK_SPREAD, prop, dmg); } break; // v1.1.25：2 発はサブだけ（メインは原作どおり 1 発）
       case B.SHOT_TYPE_MISSILE: new PlayerBulletMissile(post, a, prop, dmg); break;
+      // v1.1.28：ピアスの前方は溜め撃ち（PlayerTask の pierceUpdate で撃つ）。横はノーマル弾（原作の没コードと同じ）
+      case B.SHOT_TYPE_PIERCE: if (!fwd) new PlayerBulletNormal(post, a, prop, dmg); break;
+      case B.SHOT_TYPE_MAGNET: new PlayerBulletMagnet(post, a, prop, dmg, fwd ? MAG_N : MAG_S); break;
+      case B.SHOT_TYPE_PLASMA: if (fwd) plasmaShoot(post, a, prop); break;
     }
   }
   UpdatePos() {
@@ -1603,7 +1621,7 @@ class PlayerBullet {
 }
 PlayerBullet.m_executeBulletList = []; PlayerBullet.m_deletedBulletList = [];
 Object.assign(PlayerBullet, { BULLET_NOT_HIT: 0, BULLET_HIT: 1, BULLET_HIT_NOT_FADE: 2,
-  SHOT_TYPE_NOMAL: 0, SHOT_TYPE_PHOENIX: 1, SHOT_TYPE_LAZER: 2, SHOT_TYPE_SNIPER: 3, SHOT_TYPE_SWORD: 4, SHOT_TYPE_SENTRY: 5, SHOT_TYPE_GRAVITY: 6, SHOT_TYPE_CSPARK: 7, SHOT_TYPE_MISSILE: 8, SHOT_TYPE_TOTAL: 9 });
+  SHOT_TYPE_NOMAL: 0, SHOT_TYPE_PHOENIX: 1, SHOT_TYPE_LAZER: 2, SHOT_TYPE_SNIPER: 3, SHOT_TYPE_SWORD: 4, SHOT_TYPE_SENTRY: 5, SHOT_TYPE_GRAVITY: 6, SHOT_TYPE_CSPARK: 7, SHOT_TYPE_MISSILE: 8, SHOT_TYPE_PIERCE: 9, SHOT_TYPE_MAGNET: 10, SHOT_TYPE_PLASMA: 11, SHOT_TYPE_TOTAL: 12 });
 const wx = v => I(v) - g_worldPos.x;
 
 class PlayerBulletNormal extends PlayerBullet {
@@ -1937,7 +1955,7 @@ class PlayerBulletCSpark extends PlayerBullet {
           for (let i = 0; i < 10; i++) { if (this.m_wasShotE[i] === e) break; else if (i === 9) { this.m_enemyDis = dest; tEnemy = e; break; } }
         }
       }
-      if (tEnemy) { const b = new PlayerBulletCSpark(this.m_position, this.m_angle, this.m_property, this.m_damage); b.m_targetE = tEnemy; for (let i = 0; i < 10; i++) b.m_wasShotE[i] = this.m_wasShotE[i]; }
+      if (tEnemy) { const b = new this.constructor(this.m_position, this.m_angle, this.m_property, this.m_damage); b.m_targetE = tEnemy; for (let i = 0; i < 10; i++) b.m_wasShotE[i] = this.m_wasShotE[i]; }
       return PlayerBullet.BULLET_HIT;
     }
     return PlayerBullet.BULLET_NOT_HIT;
@@ -1946,6 +1964,165 @@ class PlayerBulletCSpark extends PlayerBullet {
   Render(res) { const n = Resource.BULLET_CSPARK; DrawRotaGraph3(I(this.m_position.x) - g_worldPos.x, I(this.m_position.y) - g_worldPos.y, idiv(res.GetPlayerBulletWidth(n), 2), res.GetPlayerBulletHeight(n), 1.0, 1.0, this.m_angle, res.GetPlayerBulletTexture(n), true); }
 }
 
+
+/* =========================================================
+   v1.1.28：新しい武器（原作の没データ「ピアス」「マグネット」と、ゲージ技を元にした「プラズマ」）
+   ========================================================= */
+// --- ピアス：前方は溜め撃ち。溜めるほど威力と弾速が上がり、最大（PIERCE_CHARGE_MAX）で貫通弾。横はノーマル弾
+const PIERCE_CHARGE_MAX = 90, PIERCE_COOL = 20, PIERCE_COLOR = 0x33e0a8; // 撃った後 PIERCE_COOL フレームは撃てない（連打対策）
+function pierceRatio(t) { return Math.min(1, (t.m_pierceCharge || 0) / PIERCE_CHARGE_MAX); }
+function pierceUpdate(t, cannon, held) {
+  if (g_bulletType !== PlayerBullet.SHOT_TYPE_PIERCE) { t.m_pierceCharge = 0; t.m_pierceHeld = false; return; }
+  if (t.m_pierceCool > 0) t.m_pierceCool -= GetTimeRate();
+  if (held) { t.m_pierceCharge = Math.min(PIERCE_CHARGE_MAX, (t.m_pierceCharge || 0) + GetTimeRate()); t.m_pierceHeld = true; return; }
+  if (!t.m_pierceHeld) return;
+  if (t.m_pierceCool > 0) return; // まだ撃てない間は、溜めを残して待つ
+  const r = pierceRatio(t); t.m_pierceHeld = false; t.m_pierceCharge = 0; t.m_pierceCool = PIERCE_COOL;
+  const prop = PlayerBullet.SHOT_TYPE_PIERCE * 2 + PlayerCannon.CANNON_FORWAR;
+  for (const [x, y] of [[-10, -20], [10, -20]]) {
+    const p = cannonOffset(cannon, x, y);
+    new PlayerBulletPierce(p, cannon.GetAngle(), prop, r);
+  }
+}
+function cannonOffset(cannon, x, y) {
+  const ang = atan2(y, x), dist = sqrt(x * x + y * y), c = cannon.GetPosition(), a = cannon.GetAngle();
+  return { x: c.x + cos(ang + a) * dist, y: c.y + sin(ang + a) * dist };
+}
+function pierceChargeRender(t, cannon) {
+  if (g_bulletType !== PlayerBullet.SHOT_TYPE_PIERCE || !t.m_pierceHeld) return;
+  const r = pierceRatio(t), full = r >= 1;
+  SetDrawBlendMode(DX_BLENDMODE_ADD, 200);
+  for (const [x, y] of [[-10, -20], [10, -20]]) {
+    const p = cannonOffset(cannon, x, y), sx = p.x - g_worldPos.x, sy = p.y - g_worldPos.y;
+    DrawCircle(sx, sy, 3 + 9 * r, PIERCE_COLOR, true);
+    if (full && (g_frameSerial >> 2) % 2 === 0) DrawCircle(sx, sy, 6, 0xffffff, true);
+  }
+  SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+}
+class PlayerBulletPierce extends PlayerBullet {
+  constructor(position, angle, prop, ratio) {
+    super(position, angle, prop, Math.round(3 + 27 * ratio * ratio)); // 威力 3〜30（溜めの2乗で上がる）
+    this.m_ratio = ratio; this.m_pierce = ratio >= 1;
+    this.m_speed = 8 + 12 * ratio; this.m_size = 6 + 8 * ratio;
+    this.m_velocity.x = this.m_speed * cos(angle - M_PI / 2); this.m_velocity.y = this.m_speed * sin(angle - M_PI / 2);
+  }
+  Exec() {
+    if (this.m_dFlag) { this.destroy(); return; }
+    this.m_range += this.m_speed * GetTimeRate();
+    if (PlayerCannon.m_shotRange[this.m_property] < this.m_range) { this.destroy(); return; }
+    this.m_position.x += this.m_velocity.x * GetTimeRate(); this.m_position.y += this.m_velocity.y * GetTimeRate();
+    if (this.outOfScreen()) { this.destroy(); return; }
+  }
+  CollisionEnemy(enemy) {
+    const r = enemy.GetSize() + this.m_size, x = enemy.GetPosition().x - this.m_position.x, y = enemy.GetPosition().y - this.m_position.y;
+    if (r * r < x * x + y * y) return PlayerBullet.BULLET_NOT_HIT;
+    return this.m_pierce ? colListHit(this, enemy) : PlayerBullet.BULLET_HIT;
+  }
+  Render(res) {
+    const x = this.m_position.x - g_worldPos.x, y = this.m_position.y - g_worldPos.y, a = this.m_angle - M_PI / 2, L = 6 + 14 * this.m_ratio;
+    SetDrawBlendMode(DX_BLENDMODE_ADD, 230);
+    for (let k = -2; k <= 2; k++) DrawCircle(x + cos(a) * L * k / 2, y + sin(a) * L * k / 2, this.m_size * (k === 2 ? 0.9 : 0.7 - Math.abs(k) * 0.08), PIERCE_COLOR, true); // 進行方向に細長い光の弾
+    DrawCircle(x, y, this.m_size * 0.6, this.m_pierce ? 0xffffff : 0xb8ffe8, true);
+    SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+  }
+}
+// --- マグネット：メイン（前方）は N（赤）、サブ（横）は S（青）。当たった敵はその性質を持ち、
+// 同じ性質どうしは斥力で離れ、違う性質どうしは引力で近づく。違う性質どうしが重なったら破壊（ボスは大ダメージだけ）
+const MAG_N = 1, MAG_S = -1, MAG_RANGE = 350, MAG_BOSS_DAMAGE = 30, MAG_COLOR = { 1: 0xff3030, '-1': 0x3070ff };
+class PlayerBulletMagnet extends PlayerBullet {
+  constructor(position, angle, prop, damage, pole) {
+    super(position, angle, prop, damage);
+    this.m_pole = pole; this.m_speed = 11; this.m_size = 8;
+    this.m_velocity.x = this.m_speed * cos(angle - M_PI / 2); this.m_velocity.y = this.m_speed * sin(angle - M_PI / 2);
+  }
+  Exec() {
+    if (this.m_dFlag) { this.destroy(); return; }
+    this.m_range += this.m_speed * GetTimeRate();
+    if (PlayerCannon.m_shotRange[this.m_property] < this.m_range) { this.destroy(); return; }
+    this.m_position.x += this.m_velocity.x * GetTimeRate(); this.m_position.y += this.m_velocity.y * GetTimeRate();
+    if (this.outOfScreen()) { this.destroy(); return; }
+  }
+  CollisionEnemy(enemy) {
+    const f = super.CollisionEnemy(enemy);
+    if (f === PlayerBullet.BULLET_HIT) enemy.m_magPole = this.m_pole;
+    return f;
+  }
+  Render(res) {
+    const x = this.m_position.x - g_worldPos.x, y = this.m_position.y - g_worldPos.y;
+    SetDrawBlendMode(DX_BLENDMODE_ADD, 220); DrawCircle(x, y, 8, MAG_COLOR[this.m_pole], true); DrawCircle(x, y, 4, 0xffffff, true); SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+  }
+}
+const isBoss = e => e instanceof Enemy9 || e instanceof Enemy12;
+function magnetStep() {
+  const L = Enemy.m_executeEnemyList.filter(e => !e._deleted && e.m_magPole && e.m_deathCount < 0 && e.m_life >= 0);
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const a = L[i], b = L[j]; if (!a.m_magPole || !b.m_magPole) continue;
+    const dx = b.m_position.x - a.m_position.x, dy = b.m_position.y - a.m_position.y, d = Math.hypot(dx, dy) || 0.01;
+    if (d > MAG_RANGE) continue;
+    const attract = a.m_magPole !== b.m_magPole;
+    if (attract && d < a.GetSize() + b.GetSize()) {
+      // 重なった：ボス以外は破壊、ボスは大ダメージだけ。性質は消える
+      for (const [e, o] of [[a, b], [b, a]]) { if (isBoss(e)) e.Damage(MAG_BOSS_DAMAGE); else e.Damage(e.m_life + 1); }
+      a.m_magPole = 0; b.m_magPole = 0; g_bEnemyDeath = true; continue;
+    }
+    const f = (0.4 + 2.6 * (1 - d / MAG_RANGE)) * GetTimeRate() * (attract ? 1 : -1), ux = dx / d, uy = dy / d;
+    const mv = e => e.m_gravityFlag && !isBoss(e) && !(e._enter && e._enter.n > 0);
+    if (mv(a)) { a.m_position.x += ux * f; a.m_position.y += uy * f; }
+    if (mv(b)) { b.m_position.x -= ux * f; b.m_position.y -= uy * f; }
+  }
+}
+function magnetRender() {
+  let any = false;
+  for (const e of Enemy.m_executeEnemyList) {
+    if (e._deleted || !e.m_magPole || e.m_deathCount >= 0) continue;
+    if (!any) { SetDrawBlendMode(DX_BLENDMODE_ALPHA, 200); any = true; }
+    DrawCircle(e.m_position.x - g_worldPos.x, e.m_position.y - g_worldPos.y, e.GetSize() + 6, MAG_COLOR[e.m_magPole], false);
+    DrawCircle(e.m_position.x - g_worldPos.x, e.m_position.y - g_worldPos.y, e.GetSize() + 8, MAG_COLOR[e.m_magPole], false);
+  }
+  if (any) SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+}
+// --- プラズマ：バリアゲージを使う（前方のみ、横は発射なし）。
+// MAX：ゲージを全部使い、フェニックス程度の範囲の高威力弾。半分以上：50% を使い、全方位にチェインスパーク型の弾。
+// それ以下：2% を使い、ノーマル型の弾（連射が速い）。2% 以下では撃てない
+const PLASMA_COLOR = 0xff4fd8, PLASMA_SPARK_NUM = 12;
+function plasmaShoot(post, a, prop) {
+  const M = BARRIERGAUGE_MAX, G = g_barrierGauge;
+  if (G >= M) { g_barrierGauge = 0; new PlayerBulletPlasmaBurst(post, a, prop, 60); }
+  else if (G >= M / 2) { g_barrierGauge -= M * 0.5; for (let k = 0; k < PLASMA_SPARK_NUM; k++) new PlayerBulletPlasmaSpark(post, a + k * 2 * M_PI / PLASMA_SPARK_NUM, prop, 8); }
+  else if (G > M * 0.02) { g_barrierGauge -= M * 0.02; new PlayerBulletPlasmaShot(post, a, prop, 5); }
+}
+class PlayerBulletPlasmaShot extends PlayerBulletNormal {
+  constructor(position, angle, prop, damage) { super(position, angle, prop, damage); this.m_speed = 14; this.m_velocity.x = this.m_speed * cos(angle - M_PI / 2); this.m_velocity.y = this.m_speed * sin(angle - M_PI / 2); }
+  Render(res) { const x = this.m_position.x - g_worldPos.x, y = this.m_position.y - g_worldPos.y; SetDrawBlendMode(DX_BLENDMODE_ADD, 220); DrawCircle(x, y, 7, PLASMA_COLOR, true); DrawCircle(x, y, 3, 0xffffff, true); SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0); }
+}
+class PlayerBulletPlasmaBurst extends PlayerBullet {
+  constructor(position, angle, prop, damage) { super(position, angle, prop, damage); this.m_speed = 7; this.m_size = 70; this.m_count = 0; this.m_velocity.x = this.m_speed * cos(angle - M_PI / 2); this.m_velocity.y = this.m_speed * sin(angle - M_PI / 2); }
+  Exec() {
+    if (this.m_dFlag) { this.destroy(); return; }
+    this.m_count += GetTimeRate(); this.m_range += this.m_speed * GetTimeRate();
+    if (PlayerCannon.m_shotRange[this.m_property] < this.m_range) { this.destroy(); return; }
+    this.m_position.x += this.m_velocity.x * GetTimeRate(); this.m_position.y += this.m_velocity.y * GetTimeRate();
+  }
+  CollisionEnemy(enemy) {
+    const r = enemy.GetSize() + this.m_size, x = enemy.GetPosition().x - this.m_position.x, y = enemy.GetPosition().y - this.m_position.y;
+    return r * r >= x * x + y * y ? colListHit(this, enemy) : PlayerBullet.BULLET_NOT_HIT;
+  }
+  CollisionWall() { return false; }
+  Render(res) {
+    const x = this.m_position.x - g_worldPos.x, y = this.m_position.y - g_worldPos.y, w = Math.sin(this.m_count * 0.4) * 4;
+    SetDrawBlendMode(DX_BLENDMODE_ADD, 90); DrawCircle(x, y, this.m_size + w, PLASMA_COLOR, true);
+    SetDrawBlendMode(DX_BLENDMODE_ADD, 160); DrawCircle(x, y, this.m_size * 0.6 - w, PLASMA_COLOR, true);
+    SetDrawBlendMode(DX_BLENDMODE_ADD, 220); DrawCircle(x, y, this.m_size * 0.25, 0xffffff, true);
+    SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+  }
+}
+
+class PlayerBulletPlasmaSpark extends PlayerBulletCSpark {
+  Render(res) {
+    const x = this.m_position.x - g_worldPos.x, y = this.m_position.y - g_worldPos.y, a = this.m_angle - M_PI / 2;
+    SetDrawBlendMode(DX_BLENDMODE_ADD, 230); DrawLine(x - cos(a) * 14, y - sin(a) * 14, x + cos(a) * 14, y + sin(a) * 14, PLASMA_COLOR, 5); DrawCircle(x, y, 3, 0xffffff, true); SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+  }
+}
 /* =========================================================
    Enemy / EnemyBullet / EnemyBulletNormal / TestEnemy
    ========================================================= */
@@ -1974,6 +2151,7 @@ class Enemy {
   }
   destroy() { if (this._deleted) return; this._deleted = true; if (this.dtor) this.dtor(); Enemy.m_deletedEnemyList.push(this); }
   static ExecAll() {
+    magnetStep(); // v1.1.28
     for (const e of Enemy.m_executeEnemyList.slice()) {
       if (e._deleted) continue;
       if (e.m_gravityFlag && e.m_gravityCount !== 0) { e.m_position.x += e.m_gravityForce.x; e.m_position.y += e.m_gravityForce.y; e.m_gravityCount--; }
@@ -1985,6 +2163,7 @@ class Enemy {
   }
   static AllRender(res) {
     for (const e of Enemy.m_executeEnemyList) if (!e._deleted) e.Render(res);
+    magnetRender(); // v1.1.28
     if (g_bEnemyDeath) { SETask.PlaySE(SE_DEATH_ENEMY); g_bEnemyDeath = false; }
   }
   static DeleteAll() { for (const e of Enemy.m_executeEnemyList.slice()) e.destroy(); Enemy.m_executeEnemyList = []; Enemy.m_deletedEnemyList = []; }
@@ -3481,17 +3660,18 @@ ItemTask.m_itemList = [];
 class Item {
   constructor(x, y, type, bonusFlag) {
     this.m_pos = { x, y };
-    if (0 <= type) { this.m_itemType = type; this.m_randFlag = false; } else { this.m_itemType = ITEM_TYPE_SHOT_NOMAL + GetRand(8); this.m_randFlag = true; }
+    if (0 <= type) { this.m_itemType = type; this.m_randFlag = false; } else { this.m_itemType = WEAPON_ITEMS[GetRand(WEAPON_ITEMS.length - 1)]; this.m_randFlag = true; }
     if (bonusFlag) { this.m_takeFlag = true; this.m_shotFlag = false; } else { this.m_takeFlag = false; this.m_shotFlag = true; }
-    if (this.m_itemType === ITEM_TYPE_SHOT_SETRAND) this.m_itemType = ITEM_TYPE_SHOT_NOMAL + GetRand(8);
+    if (this.m_itemType === ITEM_TYPE_SHOT_SETRAND) this.m_itemType = WEAPON_ITEMS[GetRand(WEAPON_ITEMS.length - 1)];
     this.m_size = 35; this.m_count = 0;
   }
   GetPosition() { return { x: this.m_pos.x, y: this.m_pos.y }; }
   GetSize() { return this.m_size; }
   Exec() {
     if (this.m_randFlag && this.m_count >= 5) {
-      this.m_itemType++; if (this.m_itemType >= ITEM_TYPE_SHOT_CSPARK + 1) this.m_itemType = ITEM_TYPE_SHOT_NOMAL;
-      if (Item.toBullet(this.m_itemType) === g_bulletType) { this.m_itemType++; if (this.m_itemType >= ITEM_TYPE_SHOT_CSPARK + 1) this.m_itemType = ITEM_TYPE_SHOT_NOMAL; }
+      const nx = t => WEAPON_ITEMS[(WEAPON_ITEMS.indexOf(t) + 1) % WEAPON_ITEMS.length]; // v1.1.28：武器アイテムの並びで次へ
+      this.m_itemType = nx(this.m_itemType);
+      if (Item.toBullet(this.m_itemType) === g_bulletType) this.m_itemType = nx(this.m_itemType);
       this.m_count = 0;
     }
     this.m_count++;
@@ -3503,6 +3683,7 @@ class Item {
       case ITEM_TYPE_SHOT_NOMAL: return B.SHOT_TYPE_NOMAL; case ITEM_TYPE_SHOT_MISSILE: return B.SHOT_TYPE_MISSILE; case ITEM_TYPE_SHOT_PHOENIX: return B.SHOT_TYPE_PHOENIX;
       case ITEM_TYPE_SHOT_LAZER: return B.SHOT_TYPE_LAZER; case ITEM_TYPE_SHOT_SNIPER: return B.SHOT_TYPE_SNIPER; case ITEM_TYPE_SHOT_SWORD: return B.SHOT_TYPE_SWORD;
       case ITEM_TYPE_SHOT_SENTRY: return B.SHOT_TYPE_SENTRY; case ITEM_TYPE_SHOT_GRAVITY: return B.SHOT_TYPE_GRAVITY; case ITEM_TYPE_SHOT_CSPARK: return B.SHOT_TYPE_CSPARK;
+      case ITEM_TYPE_SHOT_PIERCE: return B.SHOT_TYPE_PIERCE; case ITEM_TYPE_SHOT_MAGNET: return B.SHOT_TYPE_MAGNET; case ITEM_TYPE_SHOT_PLASMA: return B.SHOT_TYPE_PLASMA;
     }
     return 0;
   }
@@ -3518,7 +3699,7 @@ class Item {
     else if (t === ITEM_TYPE_RECOVERY_100) g_recoveryNum = HP_MAX;
     else if (t === ITEM_TYPE_ONE_UP) g_backUpNum += 1;
     else if (t === ITEM_TYPE_BOMB_UP) g_bombNum += 1;
-    else if (t >= ITEM_TYPE_SHOT_NOMAL && t <= ITEM_TYPE_SHOT_CSPARK) g_bulletType = Item.toBullet(t);
+    else if (WEAPON_ITEMS.includes(t)) g_bulletType = Item.toBullet(t);
   }
 }
 
@@ -3984,6 +4165,9 @@ const SHOT_INFO = (() => {
   t[B.SHOT_TYPE_GRAVITY] = ['グラビティ',       'weapon_gravity', [2, R, 3, 1], [2, A, 5, 1]];
   t[B.SHOT_TYPE_CSPARK]  = ['チェインスパーク', 'weapon_chain',   [1, A, 5, 2], [1, A, 5, 2]];
   t[B.SHOT_TYPE_MISSILE] = ['ミサイル',         'weapon_missile', [3, R, 3, 5], [3, R, 3, 5]];
+  t[B.SHOT_TYPE_PIERCE]  = ['ピアス',           'weapon_pierce',  [4, '溜め', 2, 4], [2, R, 4, 2]];
+  t[B.SHOT_TYPE_MAGNET]  = ['マグネット',       'weapon_magnet',  [1, A, 4, 3], [1, A, 4, 3]];
+  t[B.SHOT_TYPE_PLASMA]  = ['プラズマ',         'weapon_plasma',  [4, A, 4, 3], null];
   return t;
 })();
 
