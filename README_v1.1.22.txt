@@ -1,4 +1,4 @@
-Direcshot - ディレクショット - HTML版 v1.1.21
+Direcshot - ディレクショット - HTML版 v1.1.22
 ==================================================
 
 ■ 起動方法
@@ -6,7 +6,7 @@ Direcshot - ディレクショット - HTML版 v1.1.21
     「タップして開始」を押す（縦画面・横画面のどちらでも遊べます）
   ・PC：
     1. zip をすべて展開する（フォルダー構成を変えない）
-    2. direcshot_v1.1.21.html を Microsoft Edge または Google Chrome で開く
+    2. direcshot_v1.1.22.html を Microsoft Edge または Google Chrome で開く
        （公開ページを開いてもかまいません）
     3. 「クリックして開始」を押す
     ※ HTML と Resource フォルダーは必ず同じ場所に置いてください。
@@ -98,12 +98,13 @@ Direcshot - ディレクショット - HTML版 v1.1.21
   原作に残っていた Stage2 を確認するため、HTML のアドレスの末尾に ?stage=2 を
   付けて開くと、Play が Stage2 から始まります（バージョン表示の後ろに
   「（Stage2 チェック）」と出ます）。
-    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.21.html?stage=2
+    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.22.html?stage=2
   Stage2 のリザルトの後はタイトルへ戻ります。付けずに開いたときは従来どおりです。
   Stage2 では、すべての敵の出現前に＜！＞を表示します（原作の Stage2 には＜！＞がありません）。
   デバッグ用に、残機とボムが 30 で始まります。
 
 ■ 更新履歴
+  v1.1.22：Stage2 にアイテム（撃つと取れる武器）を 3 個追加（お試し）。
   v1.1.21：クレジット画面から個人名を削除し、使用素材（フリー素材の出典）だけを表示。
   v1.1.20：ボムが Stage1・Stage2 のボス（分裂した体も）に効かないように変更。
            ボス以外の敵は従来どおり消え、敵の弾もすべて消える。

@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.21';
+const VERSION = '1.1.22';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -2931,6 +2931,10 @@ EnemyManagerTask.prototype.ReadStageData3 = function () {
  this.AddWorningData(136500); // v1.1.16：原作 13000（並び順のため 126000 の直後、ボスの約14秒前に出ていた）。Stage1 と同じくボスの 3.5 秒前に
  this.AddLoopSoundData(137000, BGM_RANK); // v1.1.16：原作 13500。WARNING に合わせて移動
  this.AddEnemyDataListRelPos( 140000, BOSS2, 620, -140, 400, SPECIAL1, ENEMY_PROPERTY_1);
+ // v1.1.22：Stage2 にアイテム（撃つと取れる武器、Stage1 と同じ種類が順に変わるもの）を 3 個追加。レールの外に置く
+ this.AddItemDataListAbsPos(0, 520, -4500, ITEM_TYPE_RAND);  // 中ボス区間の直前（T 45900 ごろ画面に入る）
+ this.AddItemDataListAbsPos(0, 130, -12600, ITEM_TYPE_RAND); // 中ボス区間の直後（T 80400 ごろ）
+ this.AddItemDataListAbsPos(0, 520, -16250, ITEM_TYPE_RAND); // ジグザグ区間の手前（T 99100 ごろ）
  // v1.1.15：ボス2は 1 体で登場して分裂するため、原作の 2 体目（20, -140, SPECIAL2）は出さない
  this.AddLoopSoundData(140000, BGM_GAME_PLAY_BOSS);
  this.AddNextStateList(idiv(LINE_3_1,2)+1, 78600);
