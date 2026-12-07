@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.24';
+const VERSION = '1.1.25';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -101,7 +101,8 @@ function DrawGraph(x, y, h, trans) {
 function DrawRotaGraph3(x, y, cx, cy, extX, extY, angle, h, trans, turn) {
   if (!_ready(h)) return 0;
   _applyBlend(); ctx.save(); ctx.translate(x, y); if (angle) ctx.rotate(angle); ctx.scale(turn ? -extX : extX, extY);
-  _draw(h, -cx, -cy, h.w, h.h); ctx.restore(); _resetBlend(); return 0;
+  // v1.1.25：反転のときの中心は DX ライブラリと同じく反転後の画像の座標（以前は反転前の座標で、ソードの左の剣が離れて描かれていた）
+  _draw(h, turn ? -(h.w - cx) : -cx, -cy, h.w, h.h); ctx.restore(); _resetBlend(); return 0;
 }
 function DrawRotaGraph2(x, y, cx, cy, scale, angle, h, trans, turn) { return DrawRotaGraph3(x, y, cx, cy, scale, scale, angle, h, trans, turn); }
 function DrawRotaGraph(x, y, scale, angle, h, trans, turn) { if (!_ready(h)) return 0; return DrawRotaGraph3(x, y, h.w / 2, h.h / 2, scale, scale, angle, h, trans, turn); }
@@ -1284,7 +1285,7 @@ class PlayerCannon {
       case B.SHOT_TYPE_SWORD: new PlayerBulletSword(post, a, prop, dmg); break; // v1.1.24：デモムービーのとおり、サブ（横）も剣を振る（原作のリリース版は前方のみ）
       case B.SHOT_TYPE_SENTRY: new PlayerBulletSentry(post, a, prop, dmg); break;
       case B.SHOT_TYPE_GRAVITY: new PlayerBulletGravity(post, a, prop, dmg); break;
-      case B.SHOT_TYPE_CSPARK: new PlayerBulletCSpark(post, a - CSPARK_SPREAD, prop, dmg); new PlayerBulletCSpark(post, a + CSPARK_SPREAD, prop, dmg); break;
+      case B.SHOT_TYPE_CSPARK: if (fwd) new PlayerBulletCSpark(post, a, prop, dmg); else { new PlayerBulletCSpark(post, a - CSPARK_SPREAD, prop, dmg); new PlayerBulletCSpark(post, a + CSPARK_SPREAD, prop, dmg); } break; // v1.1.25：2 発はサブだけ（メインは原作どおり 1 発）
       case B.SHOT_TYPE_MISSILE: new PlayerBulletMissile(post, a, prop, dmg); break;
     }
   }
@@ -1686,7 +1687,7 @@ class PlayerBulletSentry extends PlayerBullet {
   Render(res) { const n = Resource.BULLET_SENTRY; DrawRotaGraph3(I(this.m_position.x), I(this.m_position.y), idiv(res.GetPlayerBulletWidth(n), 2), idiv(res.GetPlayerBulletHeight(n), 2), 1.0, 1.0, this.m_angle, res.GetPlayerBulletTexture(n), true); }
 }
 const GRAVITY_KEEP_COUNT = 20.0; // v1.1.24：メインが広がりきった後の持続を 2 倍（原作 10 フレーム）
-const CSPARK_SPREAD = 0.1;       // v1.1.24：チェインスパークは 1 回の発射で 2 発（左右に ±0.1 rad）
+const CSPARK_SPREAD = 0.1;       // v1.1.24：チェインスパークのサブは 1 回の発射で 2 発（左右に ±0.1 rad）。v1.1.25 でメインは 1 発に戻した
 class PlayerBulletGravity extends PlayerBullet {
   constructor(position, angle, prop, damage) {
     super(position, angle, prop, damage);
