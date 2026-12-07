@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.16</title>
+<title>Direcshot - ディレクショット - v1.1.17</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.16';
+const VERSION = '1.1.17';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -2125,7 +2125,7 @@ class Enemy1 extends Enemy {
     if (enemyDeathStep(this)) return;
     this.power = this.m_life / 20;
     if (this.m_enemyProperty === ENEMY_PROPERTY_3) {
-      this.m_size = TESTENEMY_SIZE * this.power * 2;
+      this.m_size = Math.max(TESTENEMY_SIZE * this.power * 2, 5); // v1.1.17：直径 10 より小さくしない（当たり判定も同じ）
       // v1.1.15：動かない障害物（Stage2 のジグザグ）は 2 秒ごとに真下へ撃つ（弾は下端から）
       this.m_shotCount = (this.m_shotCount || 0) + GetTimeRate();
       if (this.m_shotCount >= OBSTACLE_SHOT_INTERVAL) { this.m_shotCount -= OBSTACLE_SHOT_INTERVAL; new EnemyBulletNormal({ x: this.m_position.x, y: this.m_position.y + this.m_size }, M_PI, 0); }
@@ -2440,7 +2440,7 @@ class Enemy11 extends Enemy {
 // v1.1.15：ボス2は 1 体で登場し、体力が最初の半分以下で 2 体、さらにその半分以下で各 2 体（計 4 体）に分裂する。
 // 分裂した各体は別々の体力（原作は 2 体で体力を共有）。大きさは各体の体力に比例（原作どおり）。
 // 弾は自機の移動を見越して撃つ（偏差射撃）。
-const ENEMY12_SPLIT_MAX = 2, ENEMY12_MAX_SPEED = 16, ENEMY12_MIN_POWER = 30 / 120;
+const ENEMY12_SPLIT_MAX = 2, ENEMY12_MAX_SPEED = 16, ENEMY12_MIN_SIZE = 15, ENEMY12_MIN_DRAW = 30 / 128;
 function enemy12Lead(from, speed) {
   const pp = PlayerTask.GetPlayerCannonPos(), pv = Enemy12.m_playerVel;
   const dx = pp.x - from.x, dy = pp.y - from.y;
@@ -2507,14 +2507,14 @@ class Enemy12 extends Enemy {
     if (this.m_position.y - g_worldPos.y > 480) v.y = -(GetRand(9) + 1 + k());
     { const sp = Math.hypot(v.x, v.y); if (sp > ENEMY12_MAX_SPEED) { v.x *= ENEMY12_MAX_SPEED / sp; v.y *= ENEMY12_MAX_SPEED / sp; } } // v1.1.16：速さの上限
     this.m_position.x += v.x * GetTimeRate(); this.m_position.y += v.y * GetTimeRate();
-    this.power = Math.max(this.m_life / 120, ENEMY12_MIN_POWER); this.m_angle += 0.05; // v1.1.16：小さくなるのは体力 30 の大きさ（約60px）まで。当たり判定も同じ
+    this.power = this.m_life / 120; this.m_angle += 0.05;
     DrawCircle(this.m_position.x - g_worldPos.x, this.m_position.y - g_worldPos.y, this.m_size, 0x00ffff, false);
-    this.m_size = 50 * this.power;
+    this.m_size = Math.max(50 * this.power, ENEMY12_MIN_SIZE); // v1.1.17：当たり判定は半径 15 まで（画像は Render で約30pxまで）
   }
   Render(res) {
     if (this.m_deathCount === -1) {
       damageBright(this);
-      DrawRotaGraph2(I(this.m_position.x) - g_worldPos.x, I(this.m_position.y) - g_worldPos.y, 64, 64, 0.2 + this.power, this.m_angle, res.GetEnemyTexture(BOSS2), true, false);
+      DrawRotaGraph2(I(this.m_position.x) - g_worldPos.x, I(this.m_position.y) - g_worldPos.y, 64, 64, Math.max(0.2 + this.power, ENEMY12_MIN_DRAW), this.m_angle, res.GetEnemyTexture(BOSS2), true, false);
       SetDrawBright(255, 255, 255);
     } else enemyDrawDeath(this, res);
   }
