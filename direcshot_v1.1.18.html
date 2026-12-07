@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.17</title>
+<title>Direcshot - ディレクショット - v1.1.18</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.17';
+const VERSION = '1.1.18';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -4166,6 +4166,16 @@ let g_pInput = null, g_pResource = null;
 
   /* ---- 1フレーム（Main.cpp のループ本体） ---- */
   let alphaPause = 0, alphaSpeed = 5;
+  // v1.1.18：プレイ中は常に、ゲーム画面の左上へステージ内の時刻（敵データの時刻と同じ数値 m_elapsedCount）を表示する
+  function drawStageTime() {
+    if (!(Scene.list[Scene.list.length - 1] instanceof PlayScene)) return;
+    const t = 'T ' + Math.floor(EnemyManagerTask.m_elapsedCount);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.font = "700 16px 'Noto Sans Mono', 'Consolas', monospace"; ctx.textBaseline = 'top';
+    const w = Math.ceil(ctx.measureText(t).width) + 12;
+    ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(4, 4, w, 24);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(t, 10, 8); ctx.restore();
+  }
   function frame() {
     g_frameSerial++;
     anyKeyEdge = pendingKeyEdge; pendingKeyEdge = false;
@@ -4185,6 +4195,7 @@ let g_pInput = null, g_pResource = null;
         SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
       }
     }
+    drawStageTime();                                                                 // v1.1.18：ステージ内の時刻（デバッグ用）
     Task.AllExec(g_pInput);                                                          // タスクの更新
     Scene.WatchSceneList();                                                          // シーンの監視
     ShotPanel.update();                                                              // 現在のショット表示（画面外）
