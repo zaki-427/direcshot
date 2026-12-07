@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.20';
+const VERSION = '1.1.21';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
