@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.30';
+const VERSION = '1.1.31';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -352,7 +352,7 @@ const STATE_START = 0, STATE_READY = 1, STATE_GO = 2, STATE_PLAY = 3, STATE_BONU
 const LINE_1_1 = 0, LINE_1_2 = 1, LINE_2_1 = 2, LINE_2_2 = 3, LINE_3_1 = 4, LINE_3_2 = 5, LINE_TOTAL = 6;
 const P_DEATH_NOT = 0, P_DEATH_NOW = 1, P_DEATH_NOT_DAMAGE = 2, P_DEATH_NOT_DAMAGE_END = 120 + 2;
 const BARRIER_ON = 0, BARRIER_FORCE_OFF = 1, BARRIER_OFF = 2;
-const BARRIERGAUGE_MAX = 300, BARRIERGAUGE_DEC_SPEED = 0.7, BARRIER_RECOVERY_SPEED = 1.3, BARRIER_NOT_USE_FRAME = 30;
+const BARRIERGAUGE_MAX = 300, BARRIERGAUGE_DEC_SPEED = 0.7, BARRIER_RECOVERY_SPEED = 1.3 / 3 /* v1.1.31：回復速度を 1/3（原作 1.3） */, BARRIER_NOT_USE_FRAME = 30;
 const BOMB_INIT_TOTAL = 3;
 const OPTION_4_BUTTON = 0, OPTION_ONE_BUTTON = 1, BUTTON_PUSH_NOW = 2, BUTTON_PUSH = 3, BUTTON_RELEASE_NOW = 4, BUTTON_RELEASE = 5;
 const MAX_NAME_SIZE = 6, MAX_RANKING = 5;
