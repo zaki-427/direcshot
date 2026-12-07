@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.31</title>
+<title>Direcshot - ディレクショット - v1.1.32</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -35,7 +35,7 @@
   #side.hidden { visibility: hidden; }
   #hudbox { padding: 16px; border: 1px solid #767676; border-radius: 8px; background: #000; }
   #hud { display: block; width: 256px; height: 156px; }
-  /* v1.1.31：デバッグ用の武器の選択欄（リリース時に消す） */
+  /* v1.1.32：デバッグ用の武器の選択欄（リリース時に消す） */
   #dbgbox { display: flex; flex-direction: column; gap: 4px; }
   #dbgbox label { font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
   #dbgweapon { font: inherit; font-size: 16px; line-height: 1.5; min-height: 44px; padding: 4px 8px; color: #1A1A1A; background: #FFFFFF; border: 1px solid #767676; border-radius: 8px; }
@@ -160,7 +160,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.31';
+const VERSION = '1.1.32';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1401,10 +1401,10 @@ class PlayerCannon {
     const set = (arr, t, f, s) => { arr[F + t * D] = f; arr[S + t * D] = s; };
     set(R, B.SHOT_TYPE_NOMAL, 500, 250); set(R, B.SHOT_TYPE_PHOENIX, 500, 70); set(R, B.SHOT_TYPE_LAZER, 300, 300); set(R, B.SHOT_TYPE_SNIPER, 300, 250); set(R, B.SHOT_TYPE_SWORD, 400, 10);
     set(R, B.SHOT_TYPE_SENTRY, 320, 320); set(R, B.SHOT_TYPE_GRAVITY, 250, 250); set(R, B.SHOT_TYPE_CSPARK, 300, 300); set(R, B.SHOT_TYPE_MISSILE, 400, 400);
-    set(R, B.SHOT_TYPE_PIERCE, 500, 250); set(R, B.SHOT_TYPE_MAGNET, 350, 350); set(R, B.SHOT_TYPE_PLASMA, 400, 0); // v1.1.28
+    set(R, B.SHOT_TYPE_PIERCE, 500, 250); set(R, B.SHOT_TYPE_MAGNET, 350, 200); /* v1.1.32：横は磁場が止まるまでの距離 */ set(R, B.SHOT_TYPE_PLASMA, 400, 0); // v1.1.28
     set(Dm, B.SHOT_TYPE_NOMAL, 5, 5); set(Dm, B.SHOT_TYPE_PHOENIX, 30, 1); set(Dm, B.SHOT_TYPE_LAZER, 2, 2); set(Dm, B.SHOT_TYPE_SNIPER, 15, 5); set(Dm, B.SHOT_TYPE_SWORD, 10, 10);
     set(Dm, B.SHOT_TYPE_SENTRY, 3, 3); set(Dm, B.SHOT_TYPE_GRAVITY, 4, 4); set(Dm, B.SHOT_TYPE_CSPARK, 1, 1); set(Dm, B.SHOT_TYPE_MISSILE, 0, 0);
-    set(Dm, B.SHOT_TYPE_PIERCE, 3, 5); set(Dm, B.SHOT_TYPE_MAGNET, 3, 3); set(Dm, B.SHOT_TYPE_PLASMA, 5, 0); // v1.1.28（ピアスの前方は溜めで 3〜20）
+    set(Dm, B.SHOT_TYPE_PIERCE, 3, 5); set(Dm, B.SHOT_TYPE_MAGNET, 3, 0); /* v1.1.32：横の磁場はダメージなし */ set(Dm, B.SHOT_TYPE_PLASMA, 5, 0); // v1.1.28（ピアスの前方は溜めで 3〜20）
     this.m_oneShotFlag = []; const O = this.m_oneShotFlag;
     O[B.SHOT_TYPE_NOMAL] = false; O[B.SHOT_TYPE_PHOENIX] = true; O[B.SHOT_TYPE_LAZER] = true; O[B.SHOT_TYPE_SNIPER] = true; O[B.SHOT_TYPE_SWORD] = true;
     O[B.SHOT_TYPE_SENTRY] = true; O[B.SHOT_TYPE_GRAVITY] = true; O[B.SHOT_TYPE_CSPARK] = false; O[B.SHOT_TYPE_MISSILE] = false;
@@ -1460,7 +1460,7 @@ class PlayerCannon {
       case B.SHOT_TYPE_MISSILE: new PlayerBulletMissile(post, a, prop, dmg); break;
       // v1.1.28：ピアスの前方は溜め撃ち（PlayerTask の pierceUpdate で撃つ）。横はノーマル弾（原作の没コードと同じ）
       case B.SHOT_TYPE_PIERCE: if (!fwd) new PlayerBulletNormal(post, a, prop, dmg); break;
-      case B.SHOT_TYPE_MAGNET: new PlayerBulletMagnet(post, a, prop, dmg, magnetPole(fwd)); break;
+      case B.SHOT_TYPE_MAGNET: if (fwd) new PlayerBulletMagnet(post, a, prop, dmg, magnetPole(fwd)); else new PlayerBulletMagnetField(post, a, prop, magnetPole(fwd)); break; // v1.1.32：横は磁場
       case B.SHOT_TYPE_PLASMA: if (fwd) plasmaShoot(post, a, prop); break;
     }
   }
@@ -2033,7 +2033,8 @@ class PlayerBulletPierce extends PlayerBullet {
 // v1.1.29：撃つたびにメインとサブの性質を入れ替える（1回目：メイン N・サブ S、2回目：メイン S・サブ N、…）
 let g_magnetFlip = false, g_magnetFrame = -1;
 function magnetPole(fwd) {
-  if (g_magnetFrame !== -1 && g_magnetFrame !== g_frameSerial) { g_magnetFlip = !g_magnetFlip; } // 前に撃ったフレームと違えば、次の1回として入れ替える
+  // 前に撃ってから 10 フレーム以上たっていれば、次の1回として入れ替える（v1.1.32：前方と横が1フレームずれて撃つことがあるため、同じフレームではなく近いフレームをまとめて1回とする）
+  if (g_magnetFrame !== -1 && g_frameSerial - g_magnetFrame >= 10) { g_magnetFlip = !g_magnetFlip; }
   g_magnetFrame = g_frameSerial;
   return (fwd ? MAG_N : MAG_S) * (g_magnetFlip ? -1 : 1);
 }
@@ -2061,8 +2062,65 @@ class PlayerBulletMagnet extends PlayerBullet {
     SetDrawBlendMode(DX_BLENDMODE_ADD, 220); DrawCircle(x, y, 8, MAG_COLOR[this.m_pole], true); DrawCircle(x, y, 4, 0xffffff, true); SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
   }
 }
+// v1.1.32：マグネットのサブ（横）は磁場。横へ少し飛んで止まり、グラビティのメインのように広がって約2秒残る。
+// ダメージはなく、磁場の中に入った性質のない敵にその性質を付ける。性質を持つ敵は、違う性質なら中心へ引き寄せ、
+// 同じ性質なら外へ遠ざける（磁場の半径の2倍まで）。中心で重なった違う性質の敵は破壊（ボスは大ダメージ）。
+const MAG_FIELD_SIZE = 100, MAG_FIELD_KEEP = 120;
+class PlayerBulletMagnetField extends PlayerBullet {
+  constructor(position, angle, prop, pole) {
+    super(position, angle, prop, 0);
+    this.m_pole = pole; this.m_speed = 6; this.m_state = 0; this.m_scale = 0.2; this.m_count = 0; this.m_size = MAG_FIELD_SIZE * this.m_scale; this.m_spin = 0;
+    this.m_velocity.x = this.m_speed * cos(angle - M_PI / 2); this.m_velocity.y = this.m_speed * sin(angle - M_PI / 2);
+  }
+  Exec() {
+    this.m_spin += 0.05;
+    if (this.m_state === 0) {
+      this.m_range += this.m_speed * GetTimeRate();
+      this.m_position.x += this.m_velocity.x * GetTimeRate(); this.m_position.y += this.m_velocity.y * GetTimeRate();
+      if (PlayerCannon.m_shotRange[this.m_property] < this.m_range) this.m_state = 1;
+    } else if (this.m_state === 1) {
+      this.m_scale += 0.1 * GetTimeRate(); if (this.m_scale >= 1) { this.m_scale = 1; this.m_state = 2; }
+    } else {
+      this.m_count += GetTimeRate(); if (this.m_count > MAG_FIELD_KEEP) { this.destroy(); return; }
+    }
+    this.m_size = MAG_FIELD_SIZE * this.m_scale;
+  }
+  CollisionEnemy() { return PlayerBullet.BULLET_NOT_HIT; }
+  CollisionItem() { return false; }
+  CollisionWall() { return false; }
+  DeleteIt() {}
+  Render(res) {
+    const x = this.m_position.x - g_worldPos.x, y = this.m_position.y - g_worldPos.y, c = MAG_COLOR[this.m_pole];
+    const fade = this.m_state === 2 ? Math.max(0, 1 - Math.max(0, this.m_count - MAG_FIELD_KEEP + 20) / 20) : 1;
+    SetDrawBlendMode(DX_BLENDMODE_ADD, 50 * fade); DrawCircle(x, y, this.m_size, c, true);
+    SetDrawBlendMode(DX_BLENDMODE_ADD, 200 * fade); DrawCircle(x, y, this.m_size, c, false); DrawCircle(x, y, this.m_size * 0.55, c, false);
+    for (let k = 0; k < 6; k++) { const a = this.m_spin + k * M_PI / 3, r = this.m_size * 0.8; DrawCircle(x + cos(a) * r, y + sin(a) * r, 3, c, true); }
+    DrawCircle(x, y, 5, 0xffffff, true);
+    SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+  }
+}
+function magnetFieldStep() {
+  for (const f of PlayerBullet.GetPlayerBulletList()) {
+    if (f._deleted || !(f instanceof PlayerBulletMagnetField) || f.m_state === 0) continue;
+    for (const e of Enemy.m_executeEnemyList) {
+      if (e._deleted || e.m_deathCount >= 0 || e.m_life < 0 || !e.m_collisionFlagBullet) continue;
+      const dx = f.m_position.x - e.m_position.x, dy = f.m_position.y - e.m_position.y, d = Math.hypot(dx, dy) || 0.01;
+      if (!e.m_magPole) { if (d < f.m_size + e.GetSize()) e.m_magPole = f.m_pole; continue; } // 性質のない敵にだけ付ける
+      if (d > f.m_size * 2) continue;
+      const attract = e.m_magPole !== f.m_pole;
+      if (attract && d < e.GetSize() + 10) { // 中心で重なった：破壊（ボスは大ダメージだけ）
+        if (isBoss(e)) e.Damage(MAG_BOSS_DAMAGE); else e.Damage(e.m_life + 1);
+        e.m_magPole = 0; g_bEnemyDeath = true; continue;
+      }
+      if (!e.m_gravityFlag || isBoss(e) || (e._enter && e._enter.n > 0)) continue;
+      const k = (0.4 + 2.6 * (1 - d / (f.m_size * 2))) * GetTimeRate() * (attract ? 1 : -1);
+      e.m_position.x += dx / d * k; e.m_position.y += dy / d * k;
+    }
+  }
+}
 const isBoss = e => e instanceof Enemy9 || e instanceof Enemy12;
 function magnetStep() {
+  magnetFieldStep(); // v1.1.32
   const L = Enemy.m_executeEnemyList.filter(e => !e._deleted && e.m_magPole && e.m_deathCount < 0 && e.m_life >= 0);
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
     const a = L[i], b = L[j]; if (!a.m_magPole || !b.m_magPole) continue;
@@ -4155,7 +4213,7 @@ const SHOT_INFO = (() => {
   t[B.SHOT_TYPE_CSPARK]  = ['チェインスパーク', 'weapon_chain',   [1, A, 5, 2], [1, A, 5, 2]];
   t[B.SHOT_TYPE_MISSILE] = ['ミサイル',         'weapon_missile', [3, R, 3, 5], [3, R, 3, 5]];
   t[B.SHOT_TYPE_PIERCE]  = ['ピアス',           'weapon_pierce',  [4, '溜め', 2, 4], [2, R, 4, 2]];
-  t[B.SHOT_TYPE_MAGNET]  = ['マグネット',       'weapon_magnet',  [1, A, 3, 3], [1, A, 3, 3]];
+  t[B.SHOT_TYPE_MAGNET]  = ['マグネット',       'weapon_magnet',  [1, A, 3, 3], [0, A, 3, 2]];
   t[B.SHOT_TYPE_PLASMA]  = ['プラズマ',         'weapon_plasma',  [4, A, 4, 3], null];
   return t;
 })();
