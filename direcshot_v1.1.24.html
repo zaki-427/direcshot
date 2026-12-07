@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.23</title>
+<title>Direcshot - ディレクショット - v1.1.24</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.23';
+const VERSION = '1.1.24';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1393,7 +1393,7 @@ class PlayerCannon {
     set(RF, B.SHOT_TYPE_SENTRY, false, false); set(RF, B.SHOT_TYPE_GRAVITY, false, true); set(RF, B.SHOT_TYPE_CSPARK, true, true); set(RF, B.SHOT_TYPE_MISSILE, false, false);
     this.m_shotInterval = []; const SI = this.m_shotInterval;
     set(SI, B.SHOT_TYPE_NOMAL, 20, 20); set(SI, B.SHOT_TYPE_PHOENIX, 180, 1); set(SI, B.SHOT_TYPE_LAZER, 50, 30); set(SI, B.SHOT_TYPE_SNIPER, 60, 20); set(SI, B.SHOT_TYPE_SWORD, 80, 60);
-    set(SI, B.SHOT_TYPE_SENTRY, 120, 120); set(SI, B.SHOT_TYPE_GRAVITY, 30, 25); set(SI, B.SHOT_TYPE_CSPARK, 15, 15); set(SI, B.SHOT_TYPE_MISSILE, 40, 40);
+    set(SI, B.SHOT_TYPE_SENTRY, 120, 120); set(SI, B.SHOT_TYPE_GRAVITY, 30, 12.5); /* v1.1.24：サブの連射を 2 倍（原作 25） */ set(SI, B.SHOT_TYPE_CSPARK, 15, 15); set(SI, B.SHOT_TYPE_MISSILE, 40, 40);
   }
   GetPosition() { return { x: this.m_position.x, y: this.m_position.y }; }
   GetAngle() { return this.m_angle; }
@@ -1430,10 +1430,10 @@ class PlayerCannon {
       case B.SHOT_TYPE_PHOENIX: if (fwd) new PlayerBulletPhoenix(post, a, prop, dmg); break;
       case B.SHOT_TYPE_LAZER: if (fwd) new PlayerBulletLazer(post, a, prop, dmg); break;
       case B.SHOT_TYPE_SNIPER: if (fwd) new PlayerBulletSniper(post, a, prop, dmg); else new PlayerBulletNormal(post, a, prop, dmg); break;
-      case B.SHOT_TYPE_SWORD: if (fwd) new PlayerBulletSword(post, a, prop, dmg); break;
+      case B.SHOT_TYPE_SWORD: new PlayerBulletSword(post, a, prop, dmg); break; // v1.1.24：デモムービーのとおり、サブ（横）も剣を振る（原作のリリース版は前方のみ）
       case B.SHOT_TYPE_SENTRY: new PlayerBulletSentry(post, a, prop, dmg); break;
       case B.SHOT_TYPE_GRAVITY: new PlayerBulletGravity(post, a, prop, dmg); break;
-      case B.SHOT_TYPE_CSPARK: new PlayerBulletCSpark(post, a, prop, dmg); break;
+      case B.SHOT_TYPE_CSPARK: new PlayerBulletCSpark(post, a - CSPARK_SPREAD, prop, dmg); new PlayerBulletCSpark(post, a + CSPARK_SPREAD, prop, dmg); break;
       case B.SHOT_TYPE_MISSILE: new PlayerBulletMissile(post, a, prop, dmg); break;
     }
   }
@@ -1834,6 +1834,8 @@ class PlayerBulletSentry extends PlayerBullet {
   CollisionWall() { return false; }
   Render(res) { const n = Resource.BULLET_SENTRY; DrawRotaGraph3(I(this.m_position.x), I(this.m_position.y), idiv(res.GetPlayerBulletWidth(n), 2), idiv(res.GetPlayerBulletHeight(n), 2), 1.0, 1.0, this.m_angle, res.GetPlayerBulletTexture(n), true); }
 }
+const GRAVITY_KEEP_COUNT = 20.0; // v1.1.24：メインが広がりきった後の持続を 2 倍（原作 10 フレーム）
+const CSPARK_SPREAD = 0.1;       // v1.1.24：チェインスパークは 1 回の発射で 2 発（左右に ±0.1 rad）
 class PlayerBulletGravity extends PlayerBullet {
   constructor(position, angle, prop, damage) {
     super(position, angle, prop, damage);
@@ -1849,7 +1851,7 @@ class PlayerBulletGravity extends PlayerBullet {
       if (PlayerCannon.m_shotRange[this.m_property] < this.m_range && this.m_collisionState === 0) this.m_collisionState = 1;
       if (this.m_collisionState === 0) { this.m_position.x += this.m_velocity.x * GetTimeRate(); this.m_position.y += this.m_velocity.y * GetTimeRate(); }
       else if (this.m_collisionState === 1) { this.m_gravitySize += 0.1; this.m_size = 80.0 * this.m_gravitySize; if (this.m_gravitySize > 1.0) { this.m_gravitySize = 1.0; this.m_collisionState++; } }
-      else if (this.m_collisionState === 2) { this.m_count += 1.0 * GetTimeRate(); if (this.m_count > 10.0) { this.destroy(); return; } }
+      else if (this.m_collisionState === 2) { this.m_count += 1.0 * GetTimeRate(); if (this.m_count > GRAVITY_KEEP_COUNT) { this.destroy(); return; } }
       this.m_addAngle += M_PI / 180.0 * 5.0;
     } else {
       this.m_range += this.m_speed * GetTimeRate();
@@ -3964,9 +3966,9 @@ const SHOT_INFO = (() => {
   t[B.SHOT_TYPE_PHOENIX] = ['フェニックス',     'weapon_phoenix', [5, R, 1, 4], null];
   t[B.SHOT_TYPE_LAZER]   = ['レーザー',         'waepon_beam',    [3, R, 3, 5], null];
   t[B.SHOT_TYPE_SNIPER]  = ['スナイパー',       'weapon_sniper',  [4, R, 2, 5], [2, R, 4, 1]];
-  t[B.SHOT_TYPE_SWORD]   = ['ソード',           'weapon_blead',   [3, R, 2, 3], null];
+  t[B.SHOT_TYPE_SWORD]   = ['ソード',           'weapon_blead',   [3, R, 2, 3], [3, R, 2, 1]];
   t[B.SHOT_TYPE_SENTRY]  = ['セントリー',       'weapon_sentry',  [1, R, 1, 2], [1, R, 1, 2]];
-  t[B.SHOT_TYPE_GRAVITY] = ['グラビティ',       'weapon_gravity', [2, R, 3, 1], [2, A, 4, 1]];
+  t[B.SHOT_TYPE_GRAVITY] = ['グラビティ',       'weapon_gravity', [2, R, 3, 1], [2, A, 5, 1]];
   t[B.SHOT_TYPE_CSPARK]  = ['チェインスパーク', 'weapon_chain',   [1, A, 5, 2], [1, A, 5, 2]];
   t[B.SHOT_TYPE_MISSILE] = ['ミサイル',         'weapon_missile', [3, R, 3, 5], [3, R, 3, 5]];
   return t;
