@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.33';
+const VERSION = '1.1.34';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1261,7 +1261,7 @@ class PlayerCannon {
     this.m_shotInterval = []; const SI = this.m_shotInterval;
     set(SI, B.SHOT_TYPE_NOMAL, 20, 20); set(SI, B.SHOT_TYPE_PHOENIX, 180, 1); set(SI, B.SHOT_TYPE_LAZER, 50, 30); set(SI, B.SHOT_TYPE_SNIPER, 60, 20); set(SI, B.SHOT_TYPE_SWORD, 80, 60);
     set(SI, B.SHOT_TYPE_SENTRY, 120, 120); set(SI, B.SHOT_TYPE_GRAVITY, 30, 12.5); /* v1.1.24：サブの連射を 2 倍（原作 25） */ set(SI, B.SHOT_TYPE_CSPARK, 15, 15); set(SI, B.SHOT_TYPE_MISSILE, 40, 40);
-    set(SI, B.SHOT_TYPE_PIERCE, 20, 20); set(SI, B.SHOT_TYPE_MAGNET, 40, 200); /* v1.1.33：横（磁場）は磁場が消える頃（約162フレーム後）に次が出るよう 200。前方の 40 の奇数倍にして、性質が毎回入れ替わるようにする */ /* v1.1.29：40フレームに1回（v1.1.28 は 12） */ set(SI, B.SHOT_TYPE_PLASMA, 10, 9999); // v1.1.28
+    set(SI, B.SHOT_TYPE_PIERCE, 20, 20); set(SI, B.SHOT_TYPE_MAGNET, 40, 200); /* v1.1.33：横（磁場）は磁場が消えた少し後（約162フレーム後）に次が出るよう 200。v1.1.34：左右同時に撃ち、性質はサブだけで入れ替える */ /* v1.1.29：40フレームに1回（v1.1.28 は 12） */ set(SI, B.SHOT_TYPE_PLASMA, 10, 9999); // v1.1.28
   }
   GetPosition() { return { x: this.m_position.x, y: this.m_position.y }; }
   GetAngle() { return this.m_angle; }
@@ -1279,7 +1279,9 @@ class PlayerCannon {
     const B = PlayerBullet, C = PlayerCannon;
     x = x || 0; y = y || 0; angle = angle || 0;
     const tf = g_triggerHappyFlag ? 0.5 : 1.0, cdir = idiv(cannonNum, 2);
-    if (this.m_shotInterval[this.m_shotType * 2 + cdir] * tf > this.m_shotCount[cannonNum] || !this.GetShootFlag()) return;
+    if (bulletProperty === B.SHOT_TYPE_MAGNET && cdir === C.CANNON_SIDE) { // v1.1.34：マグネットのサブは左右を1組として同じフレームに撃つ
+      if (!magnetSideReady(this.m_shotInterval[bulletProperty * 2 + cdir] * tf)) return;
+    } else if (this.m_shotInterval[this.m_shotType * 2 + cdir] * tf > this.m_shotCount[cannonNum] || !this.GetShootFlag()) return;
     this.m_shotType = bulletProperty;
     let ang, dist; const post = { x: 0, y: 0 };
     if (this.m_oneShotFlag[bulletProperty] && cdir === C.CANNON_FORWAR) {
@@ -1876,12 +1878,23 @@ class PlayerBulletPierce extends PlayerBullet {
 // --- マグネット：メイン（前方）は N（赤）、サブ（横）は S（青）。当たった敵はその性質を持ち、
 // 同じ性質どうしは斥力で離れ、違う性質どうしは引力で近づく。違う性質どうしが重なったら破壊（ボスは大ダメージだけ）
 // v1.1.29：撃つたびにメインとサブの性質を入れ替える（1回目：メイン N・サブ S、2回目：メイン S・サブ N、…）
-let g_magnetFlip = false, g_magnetFrame = -1;
+// v1.1.34：メインとサブの性質はそれぞれ別に入れ替える（メイン：N→S→N…、サブ：S→N→S…）。タイミングによってメインとサブが同じ性質になることもある
+let g_magnetMainFlip = false, g_magnetMainFrame = -1, g_magnetSideFlip = false, g_magnetSideFrame = -1e9;
+// サブの左右は共通の間隔で撃つ。同じフレームなら左右とも撃てる
+function magnetSideReady(interval) {
+  if (g_frameSerial < g_magnetSideFrame) g_magnetSideFrame = -1e9; // 新しいゲームでフレーム番号が戻ったとき
+  return g_frameSerial === g_magnetSideFrame || g_frameSerial - g_magnetSideFrame >= interval;
+}
 function magnetPole(fwd) {
-  // 前に撃ってから 10 フレーム以上たっていれば、次の1回として入れ替える（v1.1.32：前方と横が1フレームずれて撃つことがあるため、同じフレームではなく近いフレームをまとめて1回とする）
-  if (g_magnetFrame !== -1 && g_frameSerial - g_magnetFrame >= 10) { g_magnetFlip = !g_magnetFlip; }
-  g_magnetFrame = g_frameSerial;
-  return (fwd ? MAG_N : MAG_S) * (g_magnetFlip ? -1 : 1);
+  if (fwd) {
+    // 前方2門は同じフレームに撃つ。前に撃ってから 10 フレーム以上たっていれば次の1回として入れ替える
+    if (g_magnetMainFrame !== -1 && g_frameSerial - g_magnetMainFrame >= 10) g_magnetMainFlip = !g_magnetMainFlip;
+    g_magnetMainFrame = g_frameSerial;
+    return MAG_N * (g_magnetMainFlip ? -1 : 1);
+  }
+  if (g_magnetSideFrame !== -1e9 && g_frameSerial !== g_magnetSideFrame) g_magnetSideFlip = !g_magnetSideFlip;
+  g_magnetSideFrame = g_frameSerial;
+  return MAG_S * (g_magnetSideFlip ? -1 : 1);
 }
 const MAG_N = 1, MAG_S = -1, MAG_RANGE = 350, MAG_BOSS_DAMAGE = 30, MAG_COLOR = { 1: 0xff3030, '-1': 0x3070ff };
 class PlayerBulletMagnet extends PlayerBullet {
