@@ -1,0 +1,38 @@
+Direcshot 作業用スクリプト（dev フォルダー）
+
+ゲームの開発用です。遊ぶだけなら不要です。
+
+■ 中身
+  game.js          ゲーム本体のスクリプト（direcshot_v*.html に埋め込まれているものと同じ）。
+                   修正はこのファイルで行う。
+  build.py         game.js を HTML に埋め込み、新しいバージョンの HTML を作る。
+  sim\             ヘッドレスの Chrome でゲームを早送りして確認するスクリプト。
+
+■ 必要なもの
+  ・Python 3
+  ・Google Chrome（sim の確認用）
+  ・Playwright（sim の確認用）：コマンドプロンプトで
+      pip install playwright
+
+■ 新しいバージョンの作り方（リポジトリ直下で実行）
+  1. dev\game.js を修正し、先頭付近の const VERSION = 'X.Y.Z'; を新しい番号にする。
+  2. python dev\build.py X.Y.Z
+     → direcshot_vX.Y.Z.html ができ、元の direcshot_v（旧）.html は削除される。
+  3. README_v（旧）.txt の名前を README_vX.Y.Z.txt に変え、更新履歴を書き足す。
+  4. index.html の中のバージョン番号（4か所）を書き換える。
+
+■ 確認用スクリプト（sim フォルダー）
+  どれも、最初の引数に確認する HTML のパスを指定します。
+  出力のファイル（json、png）は、実行したフォルダーにできます。
+
+  sim_stage.py <HTML> <モード> <出力.json>
+    ステージを最後まで自動で早送りし、敵の出現・＜！＞・被弾を記録する。
+    モード：0＝通常（Stage1）、1＝チュートリアル、S2＝Stage2（?stage=2）
+  sim_boss_damage.py <HTML> S2 <出力.json>
+    sim_stage.py と同じ。Stage2 のボスに自動でダメージを与え、分裂・速さ・大きさを記録する。
+  sim_boss_shot.py <HTML> S2 <出力.json>
+    Stage2 のボスが 4 体になった画面（s15_boss.png）を撮り、障害物の真下への弾の数を表示する。
+  shot_hud.py <HTML>
+    通常・?stage=2・狭い画面の 3 つで、プレイ開始直後の画面（h18_*.png）を撮る。
+  shot_time.py <HTML>
+    900 フレーム進めて、左上のステージ内の時刻の部分（h18b.png）を撮る。
