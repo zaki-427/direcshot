@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.34</title>
+<title>Direcshot - ディレクショット - v1.1.35</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -35,7 +35,7 @@
   #side.hidden { visibility: hidden; }
   #hudbox { padding: 16px; border: 1px solid #767676; border-radius: 8px; background: #000; }
   #hud { display: block; width: 256px; height: 156px; }
-  /* v1.1.34：デバッグ用の武器の選択欄（リリース時に消す） */
+  /* v1.1.35：デバッグ用の武器の選択欄（リリース時に消す） */
   #dbgbox { display: flex; flex-direction: column; gap: 4px; }
   #dbgbox label { font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
   #dbgweapon { font: inherit; font-size: 16px; line-height: 1.5; min-height: 44px; padding: 4px 8px; color: #1A1A1A; background: #FFFFFF; border: 1px solid #767676; border-radius: 8px; }
@@ -160,7 +160,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.34';
+const VERSION = '1.1.35';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1401,7 +1401,7 @@ class PlayerCannon {
     const set = (arr, t, f, s) => { arr[F + t * D] = f; arr[S + t * D] = s; };
     set(R, B.SHOT_TYPE_NOMAL, 500, 250); set(R, B.SHOT_TYPE_PHOENIX, 500, 70); set(R, B.SHOT_TYPE_LAZER, 300, 300); set(R, B.SHOT_TYPE_SNIPER, 300, 250); set(R, B.SHOT_TYPE_SWORD, 400, 10);
     set(R, B.SHOT_TYPE_SENTRY, 320, 320); set(R, B.SHOT_TYPE_GRAVITY, 250, 250); set(R, B.SHOT_TYPE_CSPARK, 300, 300); set(R, B.SHOT_TYPE_MISSILE, 400, 400);
-    set(R, B.SHOT_TYPE_PIERCE, 500, 250); set(R, B.SHOT_TYPE_MAGNET, 350, 200); /* v1.1.32：横は磁場が止まるまでの距離 */ set(R, B.SHOT_TYPE_PLASMA, 400, 0); // v1.1.28
+    set(R, B.SHOT_TYPE_PIERCE, 500, 250); set(R, B.SHOT_TYPE_MAGNET, 9999, 200); /* v1.1.34：前方は画面の外に出るまで飛ぶ（引き寄せた敵が射程外に出て倒せなくなるのを防ぐ） */ /* v1.1.32：横は磁場が止まるまでの距離 */ set(R, B.SHOT_TYPE_PLASMA, 400, 0); // v1.1.28
     set(Dm, B.SHOT_TYPE_NOMAL, 5, 5); set(Dm, B.SHOT_TYPE_PHOENIX, 30, 1); set(Dm, B.SHOT_TYPE_LAZER, 2, 2); set(Dm, B.SHOT_TYPE_SNIPER, 15, 5); set(Dm, B.SHOT_TYPE_SWORD, 10, 10);
     set(Dm, B.SHOT_TYPE_SENTRY, 3, 3); set(Dm, B.SHOT_TYPE_GRAVITY, 4, 4); set(Dm, B.SHOT_TYPE_CSPARK, 1, 1); set(Dm, B.SHOT_TYPE_MISSILE, 0, 0);
     set(Dm, B.SHOT_TYPE_PIERCE, 3, 5); set(Dm, B.SHOT_TYPE_MAGNET, 3, 0); /* v1.1.32：横の磁場はダメージなし */ set(Dm, B.SHOT_TYPE_PLASMA, 5, 0); // v1.1.28（ピアスの前方は溜めで 3〜20）
@@ -2063,7 +2063,8 @@ class PlayerBulletMagnet extends PlayerBullet {
     this.m_range += this.m_speed * GetTimeRate();
     if (PlayerCannon.m_shotRange[this.m_property] < this.m_range) { this.destroy(); return; }
     this.m_position.x += this.m_velocity.x * GetTimeRate(); this.m_position.y += this.m_velocity.y * GetTimeRate();
-    if (this.outOfScreen()) { this.destroy(); return; }
+    const sx = this.m_position.x - g_worldPos.x, sy = this.m_position.y - g_worldPos.y, m = this.m_size;
+    if (sx < -m || WINDOW_WIDTH + m < sx || sy < -m || WINDOW_HEIGHT + m < sy) { this.destroy(); return; } // v1.1.34：画面から見えなくなったら消す
   }
   CollisionEnemy(enemy) {
     const f = super.CollisionEnemy(enemy);
@@ -4226,7 +4227,7 @@ const SHOT_INFO = (() => {
   t[B.SHOT_TYPE_CSPARK]  = ['チェインスパーク', 'weapon_chain',   [1, A, 5, 2], [1, A, 5, 2]];
   t[B.SHOT_TYPE_MISSILE] = ['ミサイル',         'weapon_missile', [3, R, 3, 5], [3, R, 3, 5]];
   t[B.SHOT_TYPE_PIERCE]  = ['ピアス',           'weapon_pierce',  [4, '溜め', 2, 4], [2, R, 4, 2]];
-  t[B.SHOT_TYPE_MAGNET]  = ['マグネット',       'weapon_magnet',  [1, A, 3, 3], [0, A, 1, 2]];
+  t[B.SHOT_TYPE_MAGNET]  = ['マグネット',       'weapon_magnet',  [1, A, 3, 5], [0, A, 1, 2]];
   t[B.SHOT_TYPE_PLASMA]  = ['プラズマ',         'weapon_plasma',  [4, A, 4, 3], null];
   return t;
 })();
