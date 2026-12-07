@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.13</title>
+<title>Direcshot - ディレクショット - v1.1.14</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.13';
+const VERSION = '1.1.14';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1010,6 +1010,7 @@ class PlayScene extends Scene {
     g_barrierState = BARRIER_OFF; g_barrierGauge = BARRIERGAUGE_MAX; g_barrierNUseFrame = 0; g_bombNum = BOMB_INIT_TOTAL;
     g_bulletType = 0; g_timeRate = 1.0; g_pauseFlag = false; g_itemUseFlag = true; g_bonusCount = 0; g_bonusFlag = false; g_bonusSpeedFlag = false;
     g_recoveryNum = 0; g_oneUpFlag = false; g_triggerHappyFlag = false; g_backUpNum = PLAYER_NUM + 2; g_playerDeathState = P_DEATH_NOT;
+    if (STAGE2_CHECK && !g_tutorialMode) { g_backUpNum = 30; g_bombNum = 30; } // v1.1.14：Stage2 チェック用（デバッグ）に残機・ボムを 30
     g_tutorialState = -1; g_tutorialCount = 0; g_fadeCount = 255; g_fadeFlag = true; g_cautionTime = -1; g_warningFlag = false;
     ReadLineStage1(); ReadLineStage2(); ReadLineStage3();
     for (let i = 0; i < LINE_TOTAL; i++) { g_LinePosListIt[i] = 0; g_lineSpeedListIt[i] = 0; }
@@ -3982,11 +3983,16 @@ const HudPanel = (() => {
       if (hue < -180) hue = 360 + hue;
       GraphFilterBlt(res.GetInterfaceTex(R.UI_B_GAUGE), res.GetInterfaceTex(R.UI_B_GAUGE_TEMP), DX_GRAPH_FILTER_HSB, 0, hue, 0, 0);
       DrawExtendGraph(GAUGE_X, GAUGE_Y, I(GAUGE_X + UI_BARRIER_WID * g_barrierGauge / BARRIERGAUGE_MAX), GAUGE_Y + UI_BARRIER_HEI, res.GetInterfaceTex(R.UI_B_GAUGE_TEMP), false);
-      // 残機・ボム（原作どおり 4 以上は 1 個表示）
-      if (g_backUpNum <= 3) { for (let i = g_backUpNum - 1; i >= 0; i--) DrawGraph(SHIP_X + UI_SHIP_COUNT_WIDTH * i, SHIP_Y, res.GetInterfaceTex(R.UI_SHIP_COUNT), true); }
-      else DrawGraph(SHIP_X + UI_SHIP_COUNT_WIDTH, SHIP_Y, res.GetInterfaceTex(R.UI_SHIP_COUNT), true);
-      if (g_bombNum <= 3) { for (let i = g_bombNum - 1; i >= 0; i--) DrawGraph(BOMB_X + UI_BOMB_COUNT_WIDTH * i, BOMB_Y, res.GetInterfaceTex(R.UI_BOMB_COUNT), true); }
-      else DrawGraph(BOMB_X + UI_BOMB_COUNT_WIDTH, BOMB_Y, res.GetInterfaceTex(R.UI_BOMB_COUNT), true);
+      // 残機・ボム（3 以下は原作どおり並べる。v1.1.14：4 以上は原作の「1 個だけ表示」をやめ、アイコン 1 個＋「×数」で表示）
+      const countX = (n, x, y, w, tex) => {
+        if (n <= 3) { for (let i = n - 1; i >= 0; i--) DrawGraph(x + w * i, y, tex, true); return; }
+        DrawGraph(x, y, tex, true);
+        const h = (tex && tex.h) || 28;
+        hctx.save(); hctx.font = "700 18px 'Noto Sans JP', 'Yu Gothic UI', 'Meiryo UI', sans-serif"; hctx.fillStyle = '#ffffff'; hctx.textBaseline = 'middle';
+        hctx.fillText('×' + n, x + w + 4, y + h / 2); hctx.restore();
+      };
+      countX(g_backUpNum, SHIP_X, SHIP_Y, UI_SHIP_COUNT_WIDTH, res.GetInterfaceTex(R.UI_SHIP_COUNT));
+      countX(g_bombNum, BOMB_X, BOMB_Y, UI_BOMB_COUNT_WIDTH, res.GetInterfaceTex(R.UI_BOMB_COUNT));
       // スコア（7桁）
       for (let i = 0; i < 7; i++) { let par = 1; for (let j = 0; j < 6 - i; j++) par *= 10; DrawGraph(SCORE_X + 12 * i, SCORE_Y, res.GetScoreNumTex(idiv(g_score, par) % 10), true); }
     } finally { ctx = saved; }
