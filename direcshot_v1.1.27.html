@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.26</title>
+<title>Direcshot - ディレクショット - v1.1.27</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -35,7 +35,7 @@
   #side.hidden { visibility: hidden; }
   #hudbox { padding: 16px; border: 1px solid #767676; border-radius: 8px; background: #000; }
   #hud { display: block; width: 256px; height: 156px; }
-  /* v1.1.26：デバッグ用の武器の選択欄（リリース時に消す） */
+  /* v1.1.27：デバッグ用の武器の選択欄（リリース時に消す） */
   #dbgbox { display: flex; flex-direction: column; gap: 4px; }
   #dbgbox label { font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
   #dbgweapon { font: inherit; font-size: 16px; line-height: 1.5; min-height: 44px; padding: 4px 8px; color: #1A1A1A; background: #FFFFFF; border: 1px solid #767676; border-radius: 8px; }
@@ -160,7 +160,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.26';
+const VERSION = '1.1.27';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1204,8 +1204,8 @@ class PlayerTask extends Task {
         if (this.m_srCount > 20 || nextFlag) { P.m_srRank = this.RankJudge(); this.m_stState++; }
       } else if (this.m_stState === P.RESULT_OPE) {
         if (nextFlag) {
-          // v1.1.11：Stage2（LINE_3_2）のリザルト後もタイトルへ
-          if (g_lineCount === LINE_TOTAL - 1 - 2 || g_lineCount === LINE_TOTAL - 1) { this.m_endCount = 0; this.m_stState = P.GAME_END_OUT; g_fadeFlag = true; g_fadeCount = 0; }
+          // v1.1.27：Stage2（LINE_3_2）のリザルト後だけゲーム終了へ。Stage1 のリザルト後は Stage2 へ続ける（原作は Stage1 の後に終了）
+          if (g_lineCount === LINE_TOTAL - 1) { this.m_endCount = 0; this.m_stState = P.GAME_END_OUT; g_fadeFlag = true; g_fadeCount = 0; }
           else this.m_stState++;
         }
       } else if (this.m_stState === P.RESULT_END) {
@@ -2609,9 +2609,14 @@ class EnemyManagerTask extends Task {
     this.m_enemyDatalist = []; this.m_bonusZoneDatalist = []; this.m_worldSpeedDatalist = []; this.m_itemDatalist = [];
     // 原作（TOGO版）はチュートリアル（ReadStageData1）を飛ばして Stage1（ReadStageData2）から始まる並び。
     // ブラウザー版のチュートリアルでは ReadStageData1 → Stage1 の順に読み込む。
-    if (STAGE2_CHECK && !g_tutorialMode) { this.ReadStageData3(); g_autoCautions = []; for (const d of this.m_enemyDatalist) if (d.number >= 0) d._autoCaution = true; } // v1.1.11 チェック用（v1.1.13：全部の敵に＜！＞を自動で出す）
-    else if (g_tutorialMode) { this.ReadStageData1(); this.AddNextStageData(); this.ReadStageData2(); this.AddNextStageData(); this.ReadStageData3(); }
-    else { this.ReadStageData2(); this.AddNextStageData(); this.ReadStageData1(); this.AddNextStageData(); this.ReadStageData3(); }
+    // v1.1.27：Stage1 の後に Stage2 へ続ける。通常は Stage1 → Stage2、チュートリアルからは チュートリアル → Stage1 → Stage2
+    // （原作の通常の並びは Stage1 → チュートリアルのデータ → Stage2 で、Stage1 の後はタイトルへ戻っていた）。
+    // Stage2 の敵には、どの始め方でも＜！＞を自動で出す（v1.1.13）。
+    g_autoCautions = [];
+    const read3 = () => { const n0 = this.m_enemyDatalist.length; this.ReadStageData3(); for (let k = n0; k < this.m_enemyDatalist.length; k++) if (this.m_enemyDatalist[k].number >= 0) this.m_enemyDatalist[k]._autoCaution = true; };
+    if (STAGE2_CHECK && !g_tutorialMode) read3(); // v1.1.11 チェック用：Stage2 から始める
+    else if (g_tutorialMode) { this.ReadStageData1(); this.AddNextStageData(); this.ReadStageData2(); this.AddNextStageData(); read3(); }
+    else { this.ReadStageData2(); this.AddNextStageData(); read3(); }
     this.m_pattern = 0; this.m_startedCount = GetNowCount(); this.m_nowCount = 0; EnemyManagerTask.m_elapsedCount = 0; EnemyManagerTask.m_clearCount = 0; this.m_pauseCount = 0;
     this.m_bonusCount = -1; this.m_bonusStop = 0;
     this.m_enemyDataIt = 0; this.m_bonusZoneDataIt = 0; this.m_worldSpeedDataIt = 0; this.m_itemDataIt = 0;
@@ -3089,7 +3094,7 @@ EnemyManagerTask.prototype.ReadStageData3 = function () {
  this.AddEnemyDataListRelPos( 117000, ENEMY_STRAIGHT, 320, -100, 80, -1, ENEMY_PROPERTY_3); // v1.1.15：体力 2 倍（原作 40。大きさも体力に比例して 2 倍）
  this.AddEnemyDataListRelPos( 126000, ENEMY_STRAIGHT, 320, -100, 100, -1, ENEMY_PROPERTY_3); // v1.1.15：体力 2 倍（原作 50。大きさも体力に比例して 2 倍）
  this.AddWorningData(136500); // v1.1.16：原作 13000（並び順のため 126000 の直後、ボスの約14秒前に出ていた）。Stage1 と同じくボスの 3.5 秒前に
- this.AddLoopSoundData(137000, BGM_RANK); // v1.1.16：原作 13500。WARNING に合わせて移動
+ this.AddLoopSoundData(137000, BGM_WARNING); // v1.1.16：原作 13500。WARNING に合わせて移動 / v1.1.27：曲を原作の BGM_RANK（ランキングの曲）から Stage1 と同じ BGM_WARNING に
  this.AddEnemyDataListRelPos( 140000, BOSS2, 620, -140, 400, SPECIAL1, ENEMY_PROPERTY_1);
  // v1.1.22：Stage2 にアイテム（撃つと取れる武器、Stage1 と同じ種類が順に変わるもの）を 3 個追加。レールの外に置く
  this.AddItemDataListAbsPos(0, 520, -4500, ITEM_TYPE_RAND);  // 中ボス区間の直前（T 45900 ごろ画面に入る）
