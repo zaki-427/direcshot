@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.19</title>
+<title>Direcshot - ディレクショット - v1.1.20</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.19';
+const VERSION = '1.1.20';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1120,8 +1120,8 @@ class PlayerTask extends Task {
       for (let i = 0; i < 1; i++) {
         if (inp.GetJogconState().Buttons[jogBombButton[i]] > 0 && !(inp.GetJogconPrvState().Buttons[jogBombButton[i]] > 0)) {
           if (g_bombNum > 0) {
-            AddCombo(P.GetPlayerCannonPos().x, P.GetPlayerCannonPos().y, Enemy.GetEnemyList().length);
-            Enemy.DeleteAll(); this.m_bombCount = 25; this.m_bombSoundFlag = true; g_bombNum--;
+            AddCombo(P.GetPlayerCannonPos().x, P.GetPlayerCannonPos().y, bombTargets().length);
+            bombClear(); this.m_bombCount = 25; this.m_bombSoundFlag = true; g_bombNum--;
           }
         }
       }
@@ -1247,7 +1247,7 @@ class PlayerTask extends Task {
         else if (g === P.GACHA_RECOVERY_30) g_recoveryNum = I(255 * 0.30);
         else if (g === P.GACHA_RECOVERY_50) g_recoveryNum = I(255 * 0.50);
         else if (g === P.GACHA_RECOVERY_100) g_recoveryNum = 255;
-        else if (g === P.GACHA_BOMB) { AddCombo(-1000, -1000, Enemy.GetEnemyList().length); Enemy.DeleteAll(); this.m_bombCount = 25; this.m_bombSoundFlag = true; }
+        else if (g === P.GACHA_BOMB) { AddCombo(-1000, -1000, bombTargets().length); bombClear(); this.m_bombCount = 25; this.m_bombSoundFlag = true; }
         else if (g === P.GACHA_TRIGGER_HAPPY) g_triggerHappyFlag = true;
         P.m_gachaItem = -1;
       }
@@ -1944,6 +1944,14 @@ const TOP_LOW_SPD = 0, TOP_MID_SPD = 1, TOP_HI_SPD = 2, TOP_MAX_SPD = 3, RIGHT_L
   SPECIAL1 = 16, SPECIAL2 = 17, BOT_RIGHT = 18, BOT_LEFT = 19, TOP_RIGHT = 20, TOP_LEFT = 21, TOP2_RIGHT = 22, TOP2_LEFT = 23, RIGHT_TOP = 24, RIGHT_BOT = 25, LEFT_TOP = 26, LEFT_BOT = 27;
 const ENEMY_PROPERTY_1 = 0, ENEMY_PROPERTY_2 = 1, ENEMY_PROPERTY_3 = 2, ENEMY_PROPERTY_4 = 3, ENEMY_PROPERTY_NORMAL = 4;
 let g_bEnemyDeath = false;
+// v1.1.20：ボム（ガチャのボムも）は Stage1・Stage2 のボス（Enemy9・Enemy12、分裂した体も）には効かない。
+// ボス以外の敵は原作どおり消し、敵の弾もすべて消す。
+function bombTargets() { return Enemy.GetEnemyList().filter(e => !(e instanceof Enemy9 || e instanceof Enemy12)); }
+function bombClear() {
+  for (const e of bombTargets()) e.destroy();
+  Enemy.m_executeEnemyList = Enemy.m_executeEnemyList.filter(e => !e._deleted);
+  EnemyBullet.DeleteAll();
+}
 class Enemy {
   constructor() {
     this.m_enemyType = 0; this.m_enemyProperty = ENEMY_PROPERTY_NORMAL; this.m_deathCount = -1;
@@ -3357,7 +3365,8 @@ class StageTask extends Task {
       }
     }
     if (g_lineCount === LINE_3_1 && g_gameState === STATE_PLAY) {
-      const L = (x1, y1, x2, y2) => DrawLine(x1 - wx, y1 - wy, x2 - wx, y2 - wy, 0xff00ff);
+      // v1.1.20：線の両端に直径 10 の●を付けて、途切れて見えないようにする
+      const L = (x1, y1, x2, y2) => { DrawLine(x1 - wx, y1 - wy, x2 - wx, y2 - wy, 0xff00ff); DrawCircle(x1 - wx, y1 - wy, 5, 0xff00ff, true); DrawCircle(x2 - wx, y2 - wy, 5, 0xff00ff, true); };
       L(0, 0, 100, 0); L(100, 0, 100, -1000); L(100, -1000, 0, -1000); L(640, 0, 540, 0); L(540, 0, 540, -1000); L(540, -1000, 640, -1000);
       L(0, -1200, 640, -1200); L(0, -1400, 640, -1400); L(0, -1650, 640, -1650); L(0, -1850, 640, -1850); L(220, -1400, 220, -2000);
       L(0, -2300, 640, -2300); L(0, -2400, 640, -2400); L(320, -2600, 320, -3600); L(120, -2600, 120, -3600);
