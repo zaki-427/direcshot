@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.22';
+const VERSION = '1.1.23';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1771,7 +1771,8 @@ class PlayerBulletCSpark extends PlayerBullet {
       for (let i = 0; i < 10; i++) { if (!this.m_wasShotE[i]) { this.m_wasShotE[i] = enemy; break; } else if (i === 9) return PlayerBullet.BULLET_NOT_HIT; }
       this.m_enemyDis = 200.0 * 200.0;
       for (const e of Enemy.GetEnemyList()) {
-        if (e.GetEnemyDeathCont() > -1 || !e.m_collisionFlagPlayer) continue;
+        // v1.1.23：連鎖先は「自機の弾が当たる敵」（原作は体当たりの有無 m_collisionFlagPlayer で絞り込み、体当たりしないボスに連鎖しなかった）
+        if (e.GetEnemyDeathCont() > -1 || !e.m_collisionFlagBullet) continue;
         const x = e.GetPosition().x - this.m_position.x, y = e.GetPosition().y - this.m_position.y, dest = x * x + y * y;
         if (this.m_enemyDis > dest) {
           for (let i = 0; i < 10; i++) { if (this.m_wasShotE[i] === e) break; else if (i === 9) { this.m_enemyDis = dest; tEnemy = e; break; } }
