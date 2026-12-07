@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.18</title>
+<title>Direcshot - ディレクショット - v1.1.19</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.18';
+const VERSION = '1.1.19';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -2686,6 +2686,15 @@ class EnemyManagerTask extends Task {
           const prev = g_LinePosList[g_lineCount - 1], base = g_lineCount === LINE_3_2 && !lineAtEnd(g_lineCount - 1) ? prev[prev.length - 1] : pp;
           g_startingLine.x = base.x - L[0].x; g_startingLine.y = base.y - L[0].y;
           for (const v of L) { v.x += g_startingLine.x; v.y += g_startingLine.y; }
+          // v1.1.19：前半の途中で切り替わったときは、前半の残りの点（と速さ）を後半の先頭につなぐ。
+          // v1.1.12 は残りを飛ばして後半の最初の点へ向かったため、最後の横移動（420→320）の分だけ自機が瞬間移動して見えた。
+          if (base !== pp) {
+            const pl = g_lineCount - 1, ps = g_lineSpeedList[pl], it = g_LinePosListIt[pl], is = g_lineSpeedListIt[pl];
+            const rest = prev.slice(it, prev.length - 1).map(v => ({ x: v.x, y: v.y })), restS = ps.slice(is, ps.length - 1);
+            L.shift(); g_lineSpeedList[g_lineCount].shift();                         // 後半の最初の点＝前半の終点（重複）を外す
+            L.unshift(...rest, { x: base.x, y: base.y }); g_lineSpeedList[g_lineCount].unshift(...restS, ps[ps.length - 1]);
+            g_LinePosListIt[pl] = prev.length; g_lineSpeedListIt[pl] = ps.length;
+          }
           this.m_nextTime[i] = -1;
         }
       }
