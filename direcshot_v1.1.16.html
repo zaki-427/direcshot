@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.15</title>
+<title>Direcshot - ディレクショット - v1.1.16</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -154,7 +154,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.15';
+const VERSION = '1.1.16';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -2440,7 +2440,7 @@ class Enemy11 extends Enemy {
 // v1.1.15：ボス2は 1 体で登場し、体力が最初の半分以下で 2 体、さらにその半分以下で各 2 体（計 4 体）に分裂する。
 // 分裂した各体は別々の体力（原作は 2 体で体力を共有）。大きさは各体の体力に比例（原作どおり）。
 // 弾は自機の移動を見越して撃つ（偏差射撃）。
-const ENEMY12_SPLIT_MAX = 2;
+const ENEMY12_SPLIT_MAX = 2, ENEMY12_MAX_SPEED = 16, ENEMY12_MIN_POWER = 30 / 120;
 function enemy12Lead(from, speed) {
   const pp = PlayerTask.GetPlayerCannonPos(), pv = Enemy12.m_playerVel;
   const dx = pp.x - from.x, dy = pp.y - from.y;
@@ -2505,8 +2505,9 @@ class Enemy12 extends Enemy {
     if (this.m_position.x - g_worldPos.x > 640) v.x = -(GetRand(9) + 1 + k());
     if (this.m_position.y - g_worldPos.y < 0) v.y = (GetRand(9) + 1 + k());
     if (this.m_position.y - g_worldPos.y > 480) v.y = -(GetRand(9) + 1 + k());
+    { const sp = Math.hypot(v.x, v.y); if (sp > ENEMY12_MAX_SPEED) { v.x *= ENEMY12_MAX_SPEED / sp; v.y *= ENEMY12_MAX_SPEED / sp; } } // v1.1.16：速さの上限
     this.m_position.x += v.x * GetTimeRate(); this.m_position.y += v.y * GetTimeRate();
-    this.power = this.m_life / 120; this.m_angle += 0.05;
+    this.power = Math.max(this.m_life / 120, ENEMY12_MIN_POWER); this.m_angle += 0.05; // v1.1.16：小さくなるのは体力 30 の大きさ（約60px）まで。当たり判定も同じ
     DrawCircle(this.m_position.x - g_worldPos.x, this.m_position.y - g_worldPos.y, this.m_size, 0x00ffff, false);
     this.m_size = 50 * this.power;
   }
@@ -3059,8 +3060,8 @@ EnemyManagerTask.prototype.ReadStageData3 = function () {
  this.AddEnemyDataListRelPos( 108000, ENEMY_STRAIGHT, 320, -100, 60, -1, ENEMY_PROPERTY_3); // v1.1.15：体力 2 倍（原作 30。大きさも体力に比例して 2 倍）
  this.AddEnemyDataListRelPos( 117000, ENEMY_STRAIGHT, 320, -100, 80, -1, ENEMY_PROPERTY_3); // v1.1.15：体力 2 倍（原作 40。大きさも体力に比例して 2 倍）
  this.AddEnemyDataListRelPos( 126000, ENEMY_STRAIGHT, 320, -100, 100, -1, ENEMY_PROPERTY_3); // v1.1.15：体力 2 倍（原作 50。大きさも体力に比例して 2 倍）
- this.AddWorningData(13000);
- this.AddLoopSoundData(13500, BGM_RANK);
+ this.AddWorningData(136500); // v1.1.16：原作 13000（並び順のため 126000 の直後、ボスの約14秒前に出ていた）。Stage1 と同じくボスの 3.5 秒前に
+ this.AddLoopSoundData(137000, BGM_RANK); // v1.1.16：原作 13500。WARNING に合わせて移動
  this.AddEnemyDataListRelPos( 140000, BOSS2, 620, -140, 400, SPECIAL1, ENEMY_PROPERTY_1);
  // v1.1.15：ボス2は 1 体で登場して分裂するため、原作の 2 体目（20, -140, SPECIAL2）は出さない
  this.AddLoopSoundData(140000, BGM_GAME_PLAY_BOSS);
