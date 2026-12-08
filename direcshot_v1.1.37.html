@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.36</title>
+<title>Direcshot - ディレクショット - v1.1.37</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -34,12 +34,12 @@
   #side { width: 288px; flex: none; margin-top: 4px; display: flex; flex-direction: column; gap: 12px; }
   #side.hidden { visibility: hidden; }
   #hudbox { padding: 16px; border: 1px solid #767676; border-radius: 8px; background: #000; }
-  #hud { display: block; width: 256px; height: 156px; }
-  /* v1.1.36：デバッグ用の武器の選択欄（リリース時に消す） */
+  #hud { display: block; width: 256px; height: 196px; }
+  /* v1.1.37：デバッグ用の武器の選択欄（リリース時に消す） */
   #dbgbox { display: flex; flex-direction: column; gap: 4px; }
   #dbgbox label { font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
   #dbgweapon { font: inherit; font-size: 16px; line-height: 1.5; min-height: 44px; padding: 4px 8px; color: #1A1A1A; background: #FFFFFF; border: 1px solid #767676; border-radius: 8px; }
-  /* v1.1.36：音量（音：オン の下） */
+  /* v1.1.37：音量（音：オン の下） */
   #sndbox { display: flex; flex-direction: column; gap: 4px; }
   #volbox { display: flex; align-items: center; gap: 8px; }
   #volbox label { flex: none; white-space: nowrap; font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
@@ -99,7 +99,7 @@
   /* 横画面：左に音・ポーズ・タイトルへ・ステータス、右に上からボム・バリア・ショット */
   body.landscape #main { height: 100%; align-items: center; gap: 8px; padding: 0 4px; }
   body.landscape #touchbar { display: none; }
-  /* v1.1.36：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
+  /* v1.1.37：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
   body.landscape #padA { overflow-y: auto; max-height: 100%; justify-content: flex-start !important; }
   body.landscape #padA > :first-child { margin-top: auto; } body.landscape #padA > :last-child { margin-bottom: auto; }
   body.landscape .pad { display: flex; flex-direction: column; justify-content: center; gap: 8px; width: 160px; flex: none; }
@@ -113,7 +113,7 @@
   body.landscape #head button { flex: 1; }
   body.landscape #side { margin: 0; gap: 8px; }
   body.landscape #shottable { display: none; }
-  body.landscape #hud { width: 142px; height: 87px; }
+  body.landscape #hud { width: 142px; height: 109px; }
   body.landscape #stage { margin: 0; }
 </style>
 </head>
@@ -160,7 +160,7 @@
   </table>
 </section>
 <section id="hudbox" aria-label="ステータス">
-  <canvas id="hud" width="256" height="156" role="img" aria-label="バリアゲージ・残機・ボム・スコア"></canvas>
+  <canvas id="hud" width="256" height="196" role="img" aria-label="バリアゲージ・残機・ボム・スコア・コンボゲージ"></canvas>
 </section>
 </aside>
 <div id="padB" class="pad"></div>
@@ -172,7 +172,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.36';
+const VERSION = '1.1.37';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -353,6 +353,13 @@ function _routeAudio(a) {
   if (WA) { try { WA.createMediaElementSource(a).connect(WA_GAIN); a._routed = true; } catch (_) {} }
   if (!a._routed) a.volume = SOUND.volume;
 }
+// v1.1.37：トリガーハッピー中の BGM の速さ（音の高さも変わる）
+let g_bgmRate = 1;
+function _applyBgmRate(a) { a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.defaultPlaybackRate = g_bgmRate; a.playbackRate = g_bgmRate; }
+function setBgmRate(r) {
+  if (r === g_bgmRate) return; g_bgmRate = r;
+  for (const h of SOUND.list) if (h.pool && /(^|\/)BGM\//.test(h.src)) for (const a of h.pool) _applyBgmRate(a);
+}
 function setVolume(v) {
   SOUND.volume = v; for (const h of SOUND.list) if (h.pool) for (const a of h.pool) if (!a._routed) a.volume = v;
   if (WA_GAIN) WA_GAIN.gain.value = _gainValue();
@@ -370,6 +377,7 @@ function PlaySoundMem(h, type, top) {
   if (h.wa) { _waPlay(h, type === DX_PLAYTYPE_LOOP); return 0; }
   if (type === DX_PLAYTYPE_LOOP) {
     const a = h.pool[0]; a.loop = true; a.muted = SOUND.muted; if (top !== false) a.currentTime = 0; h.last = a; h.loopWanted = true;
+    if (/(^|\/)BGM\//.test(h.src) && a.playbackRate !== g_bgmRate) _applyBgmRate(a);
     const p = a.play(); if (p && p.catch) p.catch(() => {});
   } else {
     const a = h.pool[h.idx]; h.idx = (h.idx + 1) % h.pool.length; a.loop = false; a.muted = SOUND.muted;
@@ -581,10 +589,33 @@ let g_lineSpeedListIt = new Array(LINE_TOTAL).fill(0);
 let g_exitFlag = false;
 
 function EndCombo() { g_combo = 0; }
+/* v1.1.37：トリガーハッピー
+   コンボゲージ（撃破ごとにその時のコンボ数を足す）が 500 になると、500 を使って 20 秒間トリガーハッピー。
+   発動中は前方・左右の4門が自動で撃ち、撃つ間隔は半分（PlayerCannon.Shoot の tf）。BGM は 1.5 倍速（音も高くなる）。
+   ステージの時間が進んでいる間（STATE_PLAY）だけ発動・進行する。ボーナスゲームなどで 500 になったら、次のステージの時間が動き出してから発動する。
+   発動中にまた 500 になったら残り 20 秒に戻す。ボーナスゲームに入るか、自機がやられたら終わる（コンボゲージはそのまま）。コンボゲージはステージをまたいで引き継ぐ */
+const TRIGGER_HAPPY_FRAMES = 60 * 20, COMBO_GAUGE_MAX = 500, TRIGGER_HAPPY_BGM_RATE = 1.5;
+let g_thRemain = 0, g_thPending = false, g_comboGauge = 0;
+function beginTriggerHappy() { g_thRemain = TRIGGER_HAPPY_FRAMES; g_triggerHappyFlag = true; }
+function startTriggerHappy() { if (g_gameState === STATE_PLAY) beginTriggerHappy(); else g_thPending = true; }
+function endTriggerHappy() { g_thRemain = 0; g_triggerHappyFlag = false; }
+function addComboGauge(v) {
+  g_comboGauge += v;
+  while (g_comboGauge >= COMBO_GAUGE_MAX) { g_comboGauge -= COMBO_GAUGE_MAX; startTriggerHappy(); }
+}
+function updateTriggerHappy() {
+  if (g_thPending && g_gameState === STATE_PLAY) { g_thPending = false; beginTriggerHappy(); }
+  if (g_thRemain > 0) {
+    if (g_gameState !== STATE_PLAY) endTriggerHappy();
+    else { g_thRemain -= GetTimeRate(); if (g_thRemain <= 0) endTriggerHappy(); }
+  }
+}
 function AddCombo(x, y, num) {
   if (num === undefined) num = 1;
   g_killEnemy[idiv(g_lineCount, 2)] += num;
+  const prevCombo = g_combo;
   g_combo += num;
+  if (num > 0) addComboGauge(num * prevCombo + num * (num + 1) / 2); // v1.1.37：撃破ごとにその時のコンボ数をコンボゲージに足す
   if (g_combo > 0) { new EffectTask(EffectTask.EFFECT_C_COUNT, { x, y }, 0.0); }
   if (g_comboMax[idiv(g_lineCount, 2)] < g_combo) g_comboMax[idiv(g_lineCount, 2)] = g_combo;
   g_score += g_combo * 10;
@@ -645,6 +676,7 @@ class Resource {
     this.m_numberTex = ['num00', 'num01', 'num02', 'num03', 'num04', 'num05', 'num06', 'num07', 'num08', 'num09', 'numperiod'].map(n => L(T + 'Number/' + n + '.png'));
     this.m_scoreNumTex = []; LoadDivGraph(T + 'Number/score_num.png', 10, 10, 1, 12, 14, this.m_scoreNumTex);
     this.m_comboWordTex = L(T + 'Info/combo_mini.png');
+    this.m_thTex = [L(T + 'UI/TriggerHappy_L.png'), L(T + 'UI/TriggerHappy_R.png')]; // v1.1.37：トリガーハッピーの帯
     this.m_bonusInfoTex = [L(T + 'Info/select_line.png'), L(T + 'Info/Go!!.png')];
     this.m_pauseInfoTex = [L(T + 'Info/pause.png'), L(T + 'Info/return.png')];
     this.m_titleInfoTex = ['Menu/Setumei/play_setumei', 'Menu/Setumei/Help_setumei', 'Menu/Setumei/Credit_setumei', 'Menu/Setumei/Ranking_setumei', 'Menu/Setumei/Tutorial_setumei', 'Menu/obi', 'Menu/guide_1', 'Menu/anykey_return', 'Credit/Credit_scene', 'Menu/ButtonSelect_sample2', 'Menu/cursor_right', 'Menu/cursor_left'].map(n => L(T + n + '.png'));
@@ -1046,7 +1078,7 @@ class PlayScene extends Scene {
     g_comboMax = [0, 0, 0]; g_killEnemy = [0, 0, 0]; g_scoreStage = [0, 0, 0];
     g_barrierState = BARRIER_OFF; g_barrierGauge = BARRIERGAUGE_MAX; g_barrierNUseFrame = 0; g_bombNum = BOMB_INIT_TOTAL;
     g_bulletType = 0; g_timeRate = 1.0; g_pauseFlag = false; g_itemUseFlag = true; g_bonusCount = 0; g_bonusFlag = false; g_bonusSpeedFlag = false;
-    g_recoveryNum = 0; g_oneUpFlag = false; g_triggerHappyFlag = false; g_backUpNum = PLAYER_NUM + 2; g_playerDeathState = P_DEATH_NOT;
+    g_recoveryNum = 0; g_oneUpFlag = false; g_triggerHappyFlag = false; g_thRemain = 0; g_thPending = false; g_comboGauge = 0; g_backUpNum = PLAYER_NUM + 2; g_playerDeathState = P_DEATH_NOT;
     if (STAGE2_CHECK && !g_tutorialMode) { g_backUpNum = 30; g_bombNum = 30; } // v1.1.14：Stage2 チェック用（デバッグ）に残機・ボムを 30
     g_tutorialState = -1; g_tutorialCount = 0; g_fadeCount = 255; g_fadeFlag = true; g_cautionTime = -1; g_warningFlag = false;
     ReadLineStage1(); ReadLineStage2(); ReadLineStage3();
@@ -1128,6 +1160,7 @@ class PlayerTask extends Task {
       }
       return;
     }
+    updateTriggerHappy(); // v1.1.37
     if (rand() % 1000 <= 10) { new EffectTask(EffectTask.EFFECT_B_PLAY, { x: g_worldPos.x + rand() % 880 - 120, y: g_worldPos.y }, 0.0); }
     const pushFlag = [0, 0, 0, 0];
     let pushFlagOne = 0;
@@ -1288,7 +1321,7 @@ class PlayerTask extends Task {
         else if (g === P.GACHA_RECOVERY_50) g_recoveryNum = I(255 * 0.50);
         else if (g === P.GACHA_RECOVERY_100) g_recoveryNum = 255;
         else if (g === P.GACHA_BOMB) { AddCombo(-1000, -1000, bombTargets().length); bombClear(); this.m_bombCount = 25; this.m_bombSoundFlag = true; }
-        else if (g === P.GACHA_TRIGGER_HAPPY) g_triggerHappyFlag = true;
+        else if (g === P.GACHA_TRIGGER_HAPPY) startTriggerHappy();
         P.m_gachaItem = -1;
       }
     }
@@ -1496,7 +1529,6 @@ class PlayerCannon {
     const C = PlayerCannon;
     for (let i = 0; i < 4; i++) this.m_shotCount[i] += 1.0 * GetTimeRate();
     this.m_count++;
-    if (g_triggerHappyFlag) { this.m_triggerHappycount++; if (this.m_triggerHappycount > TRIGGER_HAPPY_COUNT_MAX) { g_triggerHappyFlag = false; this.m_triggerHappycount = 0; } }
     if (g_bonusSpeedFlag) this.m_speed = 5.0;
     else if (!g_bonusSpeedFlag && this.m_speed === 5.0) { this.m_speed = 0.0; this.m_bonusStep = 0; }
     if (g_bonusFlag && this.m_bonusStep === 0) {
@@ -2005,9 +2037,17 @@ function pierceUpdate(t, cannon, held) {
   if (g_bulletType !== PlayerBullet.SHOT_TYPE_PIERCE) { t.m_pierceCharge = 0; t.m_pierceHeld = false; return; }
   if (t.m_pierceCool > 0) t.m_pierceCool -= GetTimeRate();
   if (held) { t.m_pierceCharge = Math.min(PIERCE_CHARGE_MAX, (t.m_pierceCharge || 0) + GetTimeRate()); t.m_pierceHeld = true; return; }
-  if (!t.m_pierceHeld) return;
+  const tf = g_triggerHappyFlag ? 0.5 : 1.0;
+  if (!t.m_pierceHeld) {
+    // v1.1.37：トリガーハッピー中は押していなくても溜めずに連射（間隔は半分）。押して溜めているときはそちらが優先
+    if (g_triggerHappyFlag && !(t.m_pierceCool > 0)) { t.m_pierceCool = PIERCE_COOL * tf; pierceFire(cannon, 0); }
+    return;
+  }
   if (t.m_pierceCool > 0) return; // まだ撃てない間は、溜めを残して待つ
-  const r = pierceRatio(t); t.m_pierceHeld = false; t.m_pierceCharge = 0; t.m_pierceCool = PIERCE_COOL;
+  const r = pierceRatio(t); t.m_pierceHeld = false; t.m_pierceCharge = 0; t.m_pierceCool = PIERCE_COOL * tf;
+  pierceFire(cannon, r);
+}
+function pierceFire(cannon, r) {
   const prop = PlayerBullet.SHOT_TYPE_PIERCE * 2 + PlayerCannon.CANNON_FORWAR;
   for (const [x, y] of [[-10, -20], [10, -20]]) {
     const p = cannonOffset(cannon, x, y);
@@ -3888,7 +3928,7 @@ class EffectTask extends Task {
     this.m_execPriority = PlayScene.PRIORITY_EFFECT_E; this.m_renderPriority = PlayScene.PRIORITY_EFFECT_R;
     this.m_frameTime = null; this.m_graHandle = null; this.m_centerPos = { x: 0, y: 0 }; this.m_nowGraphicNum = 0; this.m_nowCount = 0; this.m_comboCount = 0; this.m_cautionLimit = 0; this.m_length = 0;
     if (type === E.EFFECT_E_HIT) { this.SetRenderPriority(PlayScene.PRIORITY_ENEMY_R); this.SetEffectData(Resource.EFFECT_HIT, 2); this.SetGraHandleArray(Resource.GetEffectHit()); this.SetGraCenter(64, 0); }
-    else if (type === E.EFFECT_P_DEATH) { g_playerDeathState = P_DEATH_NOW; this.SetRenderPriority(PlayScene.PRIORITY_PLAYER_R); this.SetEffectData(Resource.EFFECT_PLAYER_DEATH, 1); this.SetGraHandleArray(Resource.GetEffectPlayerDeath()); this.SetGraCenter(128, 128); }
+    else if (type === E.EFFECT_P_DEATH) { g_playerDeathState = P_DEATH_NOW; endTriggerHappy(); this.SetRenderPriority(PlayScene.PRIORITY_PLAYER_R); this.SetEffectData(Resource.EFFECT_PLAYER_DEATH, 1); this.SetGraHandleArray(Resource.GetEffectPlayerDeath()); this.SetGraCenter(128, 128); }
     else if (type === E.EFFECT_P_RIVIVE) { this.SetRenderPriority(PlayScene.PRIORITY_PLAYER_R); this.SetEffectData(Resource.EFFECT_PLAYER_REVIVE, 1); this.SetGraHandleArray(Resource.GetEffectPlayerRevive()); this.SetGraCenter(128, 128); }
     else if (type === E.EFFECT_C_COUNT) { this.m_kind = E.EFFECT_COMBO; this.m_comboCount = g_combo; this.m_velocity = { x: 0.0, y: -0.3 }; }
     else if (type === E.EFFECT_I_CAUTION) { this.m_kind = E.EFFECT_CAUTION; this.SetRenderPriority(PlayScene.PRIORITY_INFORMATION_R); }
@@ -4304,18 +4344,20 @@ const ShotPanel = (() => {
    原作では InfomationTask がゲーム画面下部（y=429〜474）に描いていた
    バリアゲージ・残機・ボム・スコアを、原作の画像のまま右側の列に描く。
    ========================================================= */
-const HUD_W = 256, HUD_H = 156;
+const HUD_W = 256, HUD_H = 196; // v1.1.37：コンボゲージの行を追加（156 → 196）
 const HudPanel = (() => {
   let hcv = null, hctx = null, wide = false;
   // 原作 UI/Frame.png の切り出し位置 [sx, sy, w, h] と描画先 [dx, dy]
   const L_STD = {
     LABEL: { barrier: [21, 429, 232, 46, 12, 6], player: [292, 429, 71, 19, 12, 62], bomb: [407, 431, 57, 15, 132, 64], score: [549, 433, 67, 15, 12, 130] },
-    W: HUD_W, H: HUD_H, GAUGE_X: 14, GAUGE_Y: 32, SHIP_X: 12, SHIP_Y: 86, BOMB_X: 132, BOMB_Y: 86, SCORE_X: 120, SCORE_Y: 130
+    W: HUD_W, H: HUD_H, GAUGE_X: 14, GAUGE_Y: 32, SHIP_X: 12, SHIP_Y: 86, BOMB_X: 132, BOMB_Y: 86, SCORE_X: 120, SCORE_Y: 130,
+    COMBO_LX: 12, COMBO_LY: 158, COMBO_NX: 246, COMBO_BX: 14, COMBO_BY: 176, COMBO_BW: 232, COMBO_BH: 12
   };
   // 縦画面用：バリア・プレイヤー・ボムを1行、スコアを下の行に
   const L_WIDE = {
     LABEL: { barrier: [21, 429, 232, 46, 8, 6], player: [292, 429, 71, 19, 254, 6], bomb: [407, 431, 57, 15, 360, 8], score: [549, 433, 67, 15, 8, 66] },
-    W: 480, H: 88, GAUGE_X: 10, GAUGE_Y: 32, SHIP_X: 254, SHIP_Y: 27, BOMB_X: 360, BOMB_Y: 26, SCORE_X: 116, SCORE_Y: 66
+    W: 480, H: 108, GAUGE_X: 10, GAUGE_Y: 32, SHIP_X: 254, SHIP_Y: 27, BOMB_X: 360, BOMB_Y: 26, SCORE_X: 116, SCORE_Y: 66,
+    COMBO_LX: 8, COMBO_LY: 90, COMBO_NX: 240, COMBO_BX: 254, COMBO_BY: 90, COMBO_BW: 216, COMBO_BH: 12
   };
   let L = L_STD;
   function setWide(w) {
@@ -4349,6 +4391,17 @@ const HudPanel = (() => {
       // スコア（7桁）
       for (let i = 0; i < 7; i++) { let par = 1; for (let j = 0; j < 6 - i; j++) par *= 10; DrawGraph(SCORE_X + 12 * i, SCORE_Y, res.GetScoreNumTex(idiv(g_score, par) % 10), true); }
     } finally { ctx = saved; }
+    // v1.1.37：コンボゲージ（COMBO の文字は Info/combo_mini.png から切り出し）
+    {
+      const { COMBO_LX, COMBO_LY, COMBO_NX, COMBO_BX, COMBO_BY, COMBO_BW, COMBO_BH } = L, cw = res.GetComboWordTex();
+      if (cw && cw.img && cw.img.complete) hctx.drawImage(cw.img, 5, 16, 56, 13, COMBO_LX, COMBO_LY, 56, 13);
+      hctx.save(); hctx.font = "700 14px 'Noto Sans Mono', 'Consolas', monospace"; hctx.fillStyle = '#ffffff'; hctx.textBaseline = 'top'; hctx.textAlign = 'right';
+      hctx.fillText(Math.floor(g_comboGauge) + ' / ' + COMBO_GAUGE_MAX, COMBO_NX, COMBO_LY - 2);
+      hctx.strokeStyle = '#ffffff'; hctx.lineWidth = 2; hctx.strokeRect(COMBO_BX - 1, COMBO_BY - 1, COMBO_BW + 2, COMBO_BH + 2);
+      hctx.fillStyle = g_thRemain > 0 ? '#FFD600' : '#FF8C00';
+      hctx.fillRect(COMBO_BX + 1, COMBO_BY + 1, Math.round((COMBO_BW - 2) * Math.min(1, g_comboGauge / COMBO_GAUGE_MAX)), COMBO_BH - 2);
+      hctx.restore();
+    }
     // ラベルと枠（UI/Frame.png から切り出し）
     if (frame && frame.img && frame.img.complete) for (const k in LABEL) { const [sx, sy, w, h, dx, dy] = LABEL[k]; hctx.drawImage(frame.img, sx, sy, w, h, dx, dy, w, h); }
   }
@@ -4489,6 +4542,28 @@ let g_pInput = null, g_pResource = null;
   /* ---- 1フレーム（Main.cpp のループ本体） ---- */
   let alphaPause = 0, alphaSpeed = 5;
   // v1.1.18：プレイ中は常に、ゲーム画面の左上へステージ内の時刻（敵データの時刻と同じ数値 m_elapsedCount）を表示する
+  // v1.1.37：トリガーハッピーの帯（左右、半透明50%、残り時間に合わせて上から短くなる）と残り秒数（上中央）
+  function drawTriggerHappy() {
+    const inPlay = Scene.list[Scene.list.length - 1] instanceof PlayScene;
+    setBgmRate(inPlay && g_thRemain > 0 ? TRIGGER_HAPPY_BGM_RATE : 1);
+    if (!inPlay || g_thRemain <= 0) return;
+    const tex = g_pResource.m_thTex, ratio = Math.max(0, Math.min(1, g_thRemain / TRIGGER_HAPPY_FRAMES));
+    const top = Math.round(WINDOW_HEIGHT * (1 - ratio));
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.5; ctx.globalCompositeOperation = 'source-over';
+    for (let k = 0; k < 2; k++) {
+      const h = tex[k]; if (!h || !h.img || !h.img.complete || !h.img.naturalWidth) continue;
+      const w = h.img.naturalWidth, th = h.img.naturalHeight, x = k === 0 ? 0 : WINDOW_WIDTH - w;
+      ctx.save(); ctx.beginPath(); ctx.rect(x, top, w, WINDOW_HEIGHT - top); ctx.clip();
+      for (let y = 0; y < WINDOW_HEIGHT; y += th) ctx.drawImage(h.img, x, y);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    const t = (Math.ceil(g_thRemain / 6) / 10).toFixed(1);
+    ctx.font = "700 24px 'Noto Sans Mono', 'Consolas', monospace"; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#000000'; ctx.strokeText(t, WINDOW_WIDTH / 2, 8);
+    ctx.fillStyle = '#FFD600'; ctx.fillText(t, WINDOW_WIDTH / 2, 8);
+    ctx.restore();
+  }
   function drawStageTime() {
     if (!(Scene.list[Scene.list.length - 1] instanceof PlayScene)) return;
     const t = 'T ' + Math.floor(EnemyManagerTask.m_elapsedCount);
@@ -4505,6 +4580,7 @@ let g_pInput = null, g_pResource = null;
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);       // ClearDrawScreen
     g_pInput.CheckKey();                                                             // Input情報の更新
     Task.AllRender(g_pResource);                                                     // 描画
+    drawTriggerHappy();                                                              // v1.1.37：トリガーハッピーの帯・残り秒数
     if (g_fadeFlag) {
       alphaPause += alphaSpeed;
       if (alphaPause < 60) { alphaPause = 60; alphaSpeed *= -1; } else if (255 < alphaPause) { alphaPause = 255; alphaSpeed *= -1; }
