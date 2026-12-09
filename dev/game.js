@@ -5,9 +5,11 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.42';
+const VERSION = '1.1.43';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
-const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
+// v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
+const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
+const STAGE2_CHECK = DEBUG && (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
 const WINDOW_WIDTH = 640, WINDOW_HEIGHT = 480;
 const TRUE = true, FALSE = false;
@@ -879,8 +881,8 @@ class TitleTask extends Task {
       g_fadeCount += fadeStep;
       if (g_fadeCount > 255) { g_fadeCount = 255; g_fadeFlag = true; this.m_selectAngle = 0.0; this.m_count = 0; this.m_titleState = T.STATE_SELECT_IN; }
     }
-    if (inp.GetKeyPushCount(KEY_INPUT_P) === 1) { g_optionOperation = OPTION_ONE_BUTTON; new PlayScene(); return; }
-    if (inp.GetKeyPushCount(KEY_INPUT_D) === 1) { new DemoScene(); return; }
+    if (DEBUG && inp.GetKeyPushCount(KEY_INPUT_P) === 1) { g_optionOperation = OPTION_ONE_BUTTON; new PlayScene(); return; } // v1.1.43：P・D はデバッグ版だけ
+    if (DEBUG && inp.GetKeyPushCount(KEY_INPUT_D) === 1) { new DemoScene(); return; }
     this.m_count++;
   }
   Render(res) {
@@ -1154,7 +1156,7 @@ class PlayerTask extends Task {
         if ((pushFlag[3] === BUTTON_PUSH && fS) || (pushFlag[3] === BUTTON_PUSH_NOW && !fS) || g_triggerHappyFlag) cannon.Shoot(g_bulletType, P.m_bPowerUpFlag, PlayerCannon.CANNON4_SIDE, 40.0, 0.0, M_PI / 2);
       }
     }
-    if (inp.GetKeyPushCount(KEY_INPUT_S) === 1 || inp.GetKeyPushCount(KEY_INPUT_D) === 1 || inp.GetKeyPushCount(KEY_INPUT_F) === 1 ||
+    if ((DEBUG && (inp.GetKeyPushCount(KEY_INPUT_S) === 1 || inp.GetKeyPushCount(KEY_INPUT_D) === 1 || inp.GetKeyPushCount(KEY_INPUT_F) === 1)) || // v1.1.43：S・D・F キーはデバッグ版だけ
       inp.GetPadPushCount(BUTTON_5) === 1 || inp.GetPadPushCount(BUTTON_7) === 1 || inp.GetPadPushCount(BUTTON_6) === 1) {
       if (P.m_gachaItem === -1 && P.m_powerLevel >= 100) {
         this.m_gachaState = 0; this.SetGacha(); this.m_gachaNum = rand() % P.GACHA_SIZE; P.m_gachaItem = this.m_gachaItemArray[this.m_gachaNum]; P.m_powerLevel -= 100;
@@ -1183,16 +1185,16 @@ class PlayerTask extends Task {
         if (this.m_gachaState >= GACHA_END) { this.m_gachaState = -1; this.m_gachaMargin = INIT_GACHA_MARGIN; }
       }
     }
-    // 以下は原作リリース版に残っている開発用キー
-    if (inp.GetKeyPushCount(KEY_INPUT_M) === 1) { g_bulletType++; if (g_bulletType === PlayerBullet.SHOT_TYPE_TOTAL) g_bulletType = 0; }
-    if (inp.GetKeyPushCount(KEY_INPUT_N) === 1) { g_bulletType--; if (g_bulletType < 0) g_bulletType = PlayerBullet.SHOT_TYPE_TOTAL - 1; }
-    if (inp.GetKeyPushCount(KEY_INPUT_B) === 1) Enemy.DeleteAll();
+    // 以下は原作リリース版に残っている開発用キー（v1.1.43：デバッグ版だけ）
+    if (DEBUG && inp.GetKeyPushCount(KEY_INPUT_M) === 1) { g_bulletType++; if (g_bulletType === PlayerBullet.SHOT_TYPE_TOTAL) g_bulletType = 0; }
+    if (DEBUG && inp.GetKeyPushCount(KEY_INPUT_N) === 1) { g_bulletType--; if (g_bulletType < 0) g_bulletType = PlayerBullet.SHOT_TYPE_TOTAL - 1; }
+    if (DEBUG && inp.GetKeyPushCount(KEY_INPUT_B) === 1) Enemy.DeleteAll();
     PlayerBullet.ExecAll();
-    if (inp.GetKeyReleaseCount(KEY_INPUT_Q) === 1) P.m_damageLevel = -1;
-    if (inp.GetKeyReleaseCount(KEY_INPUT_W) === 1) return;
-    if (inp.GetKeyReleaseCount(KEY_INPUT_E) === 1 || inp.GetKeyPushCount(KEY_INPUT_G) > 50) { new TitleScene(); return; }
-    if (inp.GetKeyReleaseCount(KEY_INPUT_R) === 1) P.m_powerLevel = MAX_POWER_LEVEL;
-    if (inp.GetKeyReleaseCount(KEY_INPUT_K) === 1) { this.m_keyFlag = !this.m_keyFlag; cannon.SetAngle(0); }
+    if (DEBUG && inp.GetKeyReleaseCount(KEY_INPUT_Q) === 1) P.m_damageLevel = -1;
+    if (DEBUG && inp.GetKeyReleaseCount(KEY_INPUT_W) === 1) return;
+    if (DEBUG && (inp.GetKeyReleaseCount(KEY_INPUT_E) === 1 || inp.GetKeyPushCount(KEY_INPUT_G) > 50)) { new TitleScene(); return; }
+    if (DEBUG && inp.GetKeyReleaseCount(KEY_INPUT_R) === 1) P.m_powerLevel = MAX_POWER_LEVEL;
+    if (DEBUG && inp.GetKeyReleaseCount(KEY_INPUT_K) === 1) { this.m_keyFlag = !this.m_keyFlag; cannon.SetAngle(0); }
     if (this.m_bombCount > 0) this.m_bombCount--;
     if (g_playerDeathState >= P_DEATH_NOT_DAMAGE) { if (g_playerDeathState >= P_DEATH_NOT_DAMAGE_END) g_playerDeathState = P_DEATH_NOT; else g_playerDeathState++; }
     if (P.m_damageEffectCount >= 0) P.m_damageEffectCount++;
@@ -4238,6 +4240,7 @@ const ShotPanel = (() => {
   // v1.1.26：デバッグ用の武器の選択欄（リリース時に消す。原作の開発用キー M / N も同じ）
   let sel = null;
   function initSelect() {
+    if (!DEBUG) { const box = document.getElementById('dbgbox'); if (box) { box.hidden = true; box.style.display = 'none'; } return; } // v1.1.43：通常版では出さない
     sel = document.getElementById('dbgweapon'); if (!sel) return;
     for (const k of Object.keys(SHOT_INFO).map(Number).sort((a, b) => a - b)) { const o = document.createElement('option'); o.value = String(k); o.textContent = SHOT_INFO[k][0]; sel.appendChild(o); }
     sel.addEventListener('change', () => {
@@ -4497,6 +4500,7 @@ let g_pInput = null, g_pResource = null;
     ctx.restore();
   }
   function drawStageTime() {
+    if (!DEBUG) return; // v1.1.43：デバッグ版だけ
     if (!(Scene.list[Scene.list.length - 1] instanceof PlayScene)) return;
     const t = 'T ' + Math.floor(EnemyManagerTask.m_elapsedCount);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -4552,7 +4556,7 @@ let g_pInput = null, g_pResource = null;
 
   /* ---- 起動 ---- */
   let started = false;
-  document.getElementById('ver').textContent = 'v' + VERSION + (STAGE2_CHECK ? '（Stage2 チェック）' : '');
+  document.getElementById('ver').textContent = 'v' + VERSION + (DEBUG ? '（デバッグ版）' : '') + (STAGE2_CHECK ? '（Stage2 チェック）' : '');
   fit();
   if (isTouch()) document.getElementById('startbtn').textContent = 'タップして開始';
   g_pRankingManeger = new RankingManeger();

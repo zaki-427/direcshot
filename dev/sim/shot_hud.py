@@ -6,7 +6,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(channel='chrome', args=['--allow-file-access-from-files','--autoplay-policy=no-user-gesture-required'])
         errs=[]
-        for q,w,nm in (('?stage=2',1100,'h18_s2.png'),('',1100,'h18_n.png'),('?stage=2',520,'h18_s2n.png')):
+        for q,w,nm in (('?debug&stage=2',1100,'h18_s2.png'),('',1100,'h18_n.png'),('?debug&stage=2',520,'h18_s2n.png')):
             pg=await b.new_page(viewport={'width':w,'height':900 if w<600 else 720}); pg.on('pageerror',lambda e:errs.append(str(e)))
             await pg.goto(pathlib.Path(H).resolve().as_uri()+q); await pg.wait_for_selector('#startbtn:not([hidden])',timeout=30000)
             await pg.click('#startbtn'); await pg.wait_for_timeout(800)

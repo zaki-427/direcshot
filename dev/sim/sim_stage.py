@@ -41,7 +41,7 @@ async def main():
         pg = await b.new_page(viewport={'width':1100,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.add_init_script(JS_INIT)
-        await pg.goto(pathlib.Path(HTML).resolve().as_uri() + ('?stage=2' if TUTO=='S2' else ''))
+        await pg.goto(pathlib.Path(HTML).resolve().as_uri() + ('?debug&stage=2' if TUTO=='S2' else ''))
         await pg.wait_for_selector('#startbtn:not([hidden])', timeout=30000)
         await pg.click('#startbtn'); await pg.wait_for_timeout(1000)
         await pg.evaluate("window.requestAnimationFrame=()=>0"); await pg.wait_for_timeout(300)

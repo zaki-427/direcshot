@@ -27,13 +27,13 @@ Direcshot 作業用スクリプト（dev フォルダー）
 
   sim_stage.py <HTML> <モード> <出力.json>
     ステージを最後まで自動で早送りし、敵の出現・＜！＞・被弾を記録する。
-    モード：0＝通常（Stage1）、1＝チュートリアル、S2＝Stage2（?stage=2）
+    モード：0＝通常（Stage1）、1＝チュートリアル、S2＝Stage2（?debug&stage=2）
   sim_boss_damage.py <HTML> S2 <出力.json>
     sim_stage.py と同じ。Stage2 のボスに自動でダメージを与え、分裂・速さ・大きさを記録する。
   sim_boss_shot.py <HTML> S2 <出力.json>
     Stage2 のボスが 4 体になった画面（s15_boss.png）を撮り、障害物の真下への弾の数を表示する。
   shot_hud.py <HTML>
-    通常・?stage=2・狭い画面の 3 つで、プレイ開始直後の画面（h18_*.png）を撮る。
+    通常・?debug&stage=2・狭い画面の 3 つで、プレイ開始直後の画面（h18_*.png）を撮る。
   shot_time.py <HTML>
     900 フレーム進めて、左上のステージ内の時刻の部分（h18b.png）を撮る。
 
