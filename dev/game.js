@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.38';
+const VERSION = '1.1.39';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1447,21 +1447,52 @@ class PlayerCannon {
     }
   }
   PutItems() {
+    // v1.1.39（別会話の v1.1.38 から取り込み）：ボーナスゲームの抽選テーブルをユーザー指定のものに置き換え（Stage1・Stage2 共通）。
+    // item は取る順（1 番目＝最初）。0＝なし、-1＝点滅して武器が変わるアイテム（ITEM_TYPE_RAND）
+    const _ = 0, S1 = ITEM_TYPE_SCORE_100, K1 = ITEM_TYPE_SCORE_1000, K5 = ITEM_TYPE_SCORE_5000, K10 = ITEM_TYPE_SCORE_10000,
+      UP = ITEM_TYPE_ONE_UP, BM = ITEM_TYPE_BOMB_UP, RND = ITEM_TYPE_RAND;
     const itemArray = [
-      { stage1: 10, item: [3, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2] },
-      { stage1: 10, item: [5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2] },
-      { stage1: 50, item: [4, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2] },
-      { stage1: 10, item: [3, 3, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2] },
-      { stage1: 100, item: [3, 2, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2] }
+      { name: 'A', weight: 5, item: [S1, _, _, _, _, K1, K1, K1, K1, K1, BM, UP] },
+      { name: 'B', weight: 5, item: [K5, _, _, _, _, _, _, _, _, _, BM, UP] },
+      { name: 'C', weight: 10, item: [S1, _, _, _, _, K1, K1, K1, K1, K1, BM, BM] },
+      { name: 'D', weight: 10, item: [K5, _, _, _, _, _, _, _, _, _, BM, BM] },
+      { name: 'E', weight: 10, item: [UP, _, _, _, _, _, _, _, _, _, K5, K5] },
+      { name: 'F', weight: 10, item: [K10, _, _, _, _, _, _, _, _, K5, K5, UP] },
+      { name: 'G', weight: 10, item: [UP, _, _, _, _, _, _, K5, K5, K5, K5, ITEM_TYPE_SHOT_NOMAL] },
+      { name: 'H', weight: 30, item: [BM, _, _, _, _, _, _, _, _, _, K5, K5] },
+      { name: 'I', weight: 50, item: [ITEM_TYPE_SHOT_NOMAL, _, _, _, K5, _, K5, _, K5, _, K5, UP] },
+      { name: 'J', weight: 50, item: [ITEM_TYPE_SHOT_NOMAL, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'K', weight: 50, item: [ITEM_TYPE_SHOT_PIERCE, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'L', weight: 50, item: [ITEM_TYPE_SHOT_PLASMA, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'M', weight: 50, item: [ITEM_TYPE_SHOT_MISSILE, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'N', weight: 50, item: [ITEM_TYPE_SHOT_SNIPER, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'O', weight: 50, item: [ITEM_TYPE_SHOT_LAZER, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'P', weight: 50, item: [ITEM_TYPE_SHOT_SENTRY, _, _, _, _, _, _, _, _, _, _, BM] },
+      { name: 'Q', weight: 50, item: [ITEM_TYPE_SHOT_SENTRY, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'R', weight: 50, item: [ITEM_TYPE_SHOT_PHOENIX, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'S', weight: 50, item: [ITEM_TYPE_SHOT_MAGNET, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'T', weight: 50, item: [ITEM_TYPE_SHOT_GRAVITY, _, _, _, _, _, _, _, _, _, _, BM] },
+      { name: 'U', weight: 50, item: [ITEM_TYPE_SHOT_GRAVITY, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'V', weight: 50, item: [ITEM_TYPE_SHOT_CSPARK, _, _, _, _, _, _, _, _, _, _, BM] },
+      { name: 'W', weight: 50, item: [ITEM_TYPE_SHOT_CSPARK, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'X', weight: 50, item: [ITEM_TYPE_SHOT_SWORD, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'Y', weight: 80, item: [RND, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'Z', weight: 20, item: [K10, _, _, _, _, _, _, _, _, K10, K10, RND] },
+      { name: 'AA', weight: 100, item: [K5, _, _, _, _, _, _, K5, K5, K5, K5, K5] },
+      { name: 'AB', weight: 100, item: [S1, _, _, _, _, _, _, _, _, K10, K10, K10] },
+      { name: 'AC', weight: 30, item: [K10, _, _, _, _, _, _, _, _, _, _, K10] },
+      { name: 'AD', weight: 100, item: [K5, _, _, _, _, _, _, _, _, K5, K5, K5] },
+      { name: 'AE', weight: 100, item: [S1, _, _, _, _, _, _, _, _, _, K10, K10] }
     ];
     const laneItems = [-1, -1, -1];
-    let size = 0; for (let i = itemArray.length - 1; i >= 0; i--) size += itemArray[i].stage1;
+    let size = 0; for (let i = itemArray.length - 1; i >= 0; i--) size += itemArray[i].weight;
     for (let i = 0; i < 3; i++) {
       let itemSize = rand() % size;
-      for (let j = 0; ; j++) { itemSize -= itemArray[j].stage1; if (itemSize <= 0) { itemSize = j; break; } }
+      for (let j = 0; ; j++) { itemSize -= itemArray[j].weight; if (itemSize < 0) { itemSize = j; break; } } // v1.1.39：<= を < に（重みどおりに当たるように）
       if (laneItems[0] === itemSize || laneItems[1] === itemSize || laneItems[2] === itemSize) { i--; continue; }
       laneItems[i] = itemSize;
     }
+    PlayerCannon.m_lastBonusLanes = laneItems.map(k => itemArray[k].name); // 確認用
     const w = this.m_startingBonusWoPos;
     for (let i = 0; i < 12; i++) {
       ItemTask.MakeItem(w.x + 320 - 160, w.y + ITEM_UNIT_DIST_Y - i * ITEM_UNIT_DIST_Y, itemArray[laneItems[0]].item[i], true);
