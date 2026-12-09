@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.39';
+const VERSION = '1.1.40';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -448,6 +448,7 @@ function beginTriggerHappy() { g_thRemain = TRIGGER_HAPPY_FRAMES; g_triggerHappy
 function startTriggerHappy() { if (g_gameState === STATE_PLAY) beginTriggerHappy(); else g_thPending = true; }
 function endTriggerHappy() { g_thRemain = 0; g_triggerHappyFlag = false; }
 function addFeverGauge(v) {
+  if (g_thRemain > 0) return; // v1.1.40：トリガーハッピー中はたまらない
   g_feverGauge += v;
   while (g_feverGauge >= FEVER_GAUGE_MAX) { g_feverGauge -= FEVER_GAUGE_MAX; startTriggerHappy(); }
 }
@@ -1484,6 +1485,11 @@ class PlayerCannon {
       { name: 'AD', weight: 100, item: [K5, _, _, _, _, _, _, _, _, K5, K5, K5] },
       { name: 'AE', weight: 100, item: [S1, _, _, _, _, _, _, _, _, _, K10, K10] }
     ];
+    // v1.1.40：チュートリアルのボーナスは武器だけの専用テーブル（12 種類の武器を均等に、レーンの最初に 1 つだけ）
+    if (idiv(g_lineCount, 2) === 0) {
+      itemArray.length = 0;
+      for (const t of WEAPON_ITEMS) itemArray.push({ name: 'TUT' + t, weight: 1, item: [t, _, _, _, _, _, _, _, _, _, _, _] });
+    }
     const laneItems = [-1, -1, -1];
     let size = 0; for (let i = itemArray.length - 1; i >= 0; i--) size += itemArray[i].weight;
     for (let i = 0; i < 3; i++) {
@@ -4052,6 +4058,16 @@ class InfomationTask extends Task {
       if (P.m_srRank >= 0) DrawRotaGraph2(WINDOW_WIDTH + 500 - RW * P.m_srPosRate, WINDOW_HEIGHT - 60, idiv(res.GetStageResultWidth(P.m_srRank), 2), res.GetStageResultHeight(P.m_srRank), 1.0, 0.0, res.GetStageResultTex(P.m_srRank), true, false);
     }
     if (g_tutorialState >= 0) DrawGraph(0, 0, res.GetTutorialTex(g_tutorialState), true);
+    // v1.1.40：ミッションの進み具合（原作 20140116 版 InfomationTask.cpp の表示を移植）
+    switch (g_tutorialState) {
+      case Resource.TUTORIAL_HELP4: SetFontSize(18); DrawFormatString(140, 135, GetColor(255, 255, 255), '%d/5', g_tutorialCount); break;
+      case Resource.TUTORIAL_HELP4_2: case Resource.TUTORIAL_HELP4_3: SetFontSize(18); DrawFormatString(140, 45, GetColor(255, 255, 255), '%d/5', g_tutorialCount); break;
+      case Resource.TUTORIAL_HELP9: SetFontSize(18); DrawFormatString(140, 135, GetColor(255, 255, 255), '%d/3', idiv(g_tutorialBarrier, Resource.BARRIER_FRAME)); break;
+      case Resource.TUTORIAL_HELP9_2:
+        SetFontSize(18); DrawFormatString(140, 45, GetColor(255, 255, 255), '%d/3', Math.min(3, idiv(g_tutorialBarrier, Resource.BARRIER_FRAME)));
+        if (idiv(g_tutorialBarrier, Resource.BARRIER_FRAME) >= 3) { SetFontSize(26); DrawFormatString(220, 145, GetColor(255, 255, 255), 'ショットで倒せ！'); }
+        break;
+    }
     if (g_tutorialState === Resource.TUTORIAL_HELP15) { // v1.1.38：ミッション3 のフィーバーゲージ
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.font = "400 22px 'Noto Sans JP', 'Yu Gothic UI', 'Meiryo UI', sans-serif";
       ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
@@ -4253,11 +4269,13 @@ const HudPanel = (() => {
   const L_STD = {
     LABEL: { barrier: [21, 429, 232, 46, 12, 6], player: [292, 429, 71, 19, 12, 62], bomb: [407, 431, 57, 15, 132, 64], score: [549, 433, 67, 15, 12, 130] },
     W: HUD_W, H: HUD_H, GAUGE_X: 14, GAUGE_Y: 32, SHIP_X: 12, SHIP_Y: 86, BOMB_X: 132, BOMB_Y: 86, SCORE_X: 120, SCORE_Y: 130,
+    HL: { barrier: [6, 2, 244, 56], player: [6, 58, 120, 60], bomb: [126, 58, 124, 60], score: [6, 124, 244, 28] },
     FEVER_LX: 12, FEVER_LY: 158, FEVER_NX: 246, FEVER_BX: 14, FEVER_BY: 176, FEVER_BW: 232, FEVER_BH: 12
   };
   // 縦画面用：バリア・プレイヤー・ボムを1行、スコアを下の行に
   const L_WIDE = {
     LABEL: { barrier: [21, 429, 232, 46, 8, 6], player: [292, 429, 71, 19, 254, 6], bomb: [407, 431, 57, 15, 360, 8], score: [549, 433, 67, 15, 8, 66] },
+    HL: { barrier: [3, 2, 242, 56], player: [249, 2, 104, 56], bomb: [355, 2, 122, 56], score: [3, 62, 204, 24] },
     W: 480, H: 108, GAUGE_X: 10, GAUGE_Y: 32, SHIP_X: 254, SHIP_Y: 27, BOMB_X: 360, BOMB_Y: 26, SCORE_X: 116, SCORE_Y: 66,
     FEVER_LX: 8, FEVER_LY: 90, FEVER_NX: 240, FEVER_BX: 254, FEVER_BY: 90, FEVER_BW: 216, FEVER_BH: 12
   };
@@ -4307,6 +4325,13 @@ const HudPanel = (() => {
     }
     // ラベルと枠（UI/Frame.png から切り出し）
     if (frame && frame.img && frame.img.complete) for (const k in LABEL) { const [sx, sy, w, h, dx, dy] = LABEL[k]; hctx.drawImage(frame.img, sx, sy, w, h, dx, dy, w, h); }
+    // v1.1.40：チュートリアルの説明中は、説明しているステータスを黄色の枠で点滅させる（元はゲーム画面の下のステータスを矢印で指していた）
+    const R2 = Resource, hl = g_tutorialState === R2.TUTORIAL_HELP5 ? ['player', 'score'] : g_tutorialState === R2.TUTORIAL_HELP8 ? ['barrier'] : g_tutorialState === R2.TUTORIAL_HELP11 ? ['bomb'] : null;
+    if (hl && (g_frameSerial % 40) < 26) {
+      hctx.save(); hctx.lineWidth = 3; hctx.strokeStyle = '#FFD43D';
+      for (const k of hl) { const [x, y, w, h] = L.HL[k]; hctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); }
+      hctx.restore();
+    }
   }
   function update(play) {
     if (!hcv) { hcv = document.getElementById('hud'); hctx = hcv.getContext('2d'); }
@@ -4498,6 +4523,7 @@ let g_pInput = null, g_pResource = null;
     }
     drawStageTime();                                                                 // v1.1.18：ステージ内の時刻（デバッグ用）
     Task.AllExec(g_pInput);                                                          // タスクの更新
+    if (g_tutorialMode && g_lineCount < LINE_2_1 && Scene.list[Scene.list.length - 1] instanceof PlayScene) g_score = 0; // v1.1.40：チュートリアル中はスコアが増えない
     Scene.WatchSceneList();                                                          // シーンの監視
     ShotPanel.update();                                                              // 現在のショット表示（画面外）
     updateRetButton();
