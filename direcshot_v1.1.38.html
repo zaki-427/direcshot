@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.37</title>
+<title>Direcshot - ディレクショット - v1.1.38</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -35,11 +35,11 @@
   #side.hidden { visibility: hidden; }
   #hudbox { padding: 16px; border: 1px solid #767676; border-radius: 8px; background: #000; }
   #hud { display: block; width: 256px; height: 196px; }
-  /* v1.1.37：デバッグ用の武器の選択欄（リリース時に消す） */
+  /* v1.1.38：デバッグ用の武器の選択欄（リリース時に消す） */
   #dbgbox { display: flex; flex-direction: column; gap: 4px; }
   #dbgbox label { font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
   #dbgweapon { font: inherit; font-size: 16px; line-height: 1.5; min-height: 44px; padding: 4px 8px; color: #1A1A1A; background: #FFFFFF; border: 1px solid #767676; border-radius: 8px; }
-  /* v1.1.37：音量（音：オン の下） */
+  /* v1.1.38：音量（音：オン の下） */
   #sndbox { display: flex; flex-direction: column; gap: 4px; }
   #volbox { display: flex; align-items: center; gap: 8px; }
   #volbox label { flex: none; white-space: nowrap; font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
@@ -99,7 +99,7 @@
   /* 横画面：左に音・ポーズ・タイトルへ・ステータス、右に上からボム・バリア・ショット */
   body.landscape #main { height: 100%; align-items: center; gap: 8px; padding: 0 4px; }
   body.landscape #touchbar { display: none; }
-  /* v1.1.37：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
+  /* v1.1.38：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
   body.landscape #padA { overflow-y: auto; max-height: 100%; justify-content: flex-start !important; }
   body.landscape #padA > :first-child { margin-top: auto; } body.landscape #padA > :last-child { margin-bottom: auto; }
   body.landscape .pad { display: flex; flex-direction: column; justify-content: center; gap: 8px; width: 160px; flex: none; }
@@ -160,7 +160,7 @@
   </table>
 </section>
 <section id="hudbox" aria-label="ステータス">
-  <canvas id="hud" width="256" height="196" role="img" aria-label="バリアゲージ・残機・ボム・スコア・コンボゲージ"></canvas>
+  <canvas id="hud" width="256" height="196" role="img" aria-label="バリアゲージ・残機・ボム・スコア・フィーバーゲージ"></canvas>
 </section>
 </aside>
 <div id="padB" class="pad"></div>
@@ -172,7 +172,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.37';
+const VERSION = '1.1.38';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -575,6 +575,21 @@ let g_optionOperation = OPTION_4_BUTTON, g_optionShowFlag = false;
 let g_barrierState = BARRIER_OFF, g_barrierGauge = BARRIERGAUGE_MAX, g_barrierNUseFrame = 0;
 let g_bombNum = BOMB_INIT_TOTAL;
 let g_tutorialState = -1, g_tutorialCount = 0, g_tutorialBarrier = 0, g_tutorialTimer = 0;
+/* v1.1.38：チュートリアルのミッション3（フィーバーゲージを満タンにする）
+   g_tutorialFever：-1＝なし、0 以上＝待っている間のフレーム。弾を撃つ敵（Enemy10）を＜！＞の 1 秒後に 1 体ずつ出し続け、
+   トリガーハッピーが始まったらステージの時間を動かす（自機は止めたまま。その後の敵の群れのあと、元の終わり方に戻る） */
+let g_tutorialFever = -1, g_tutorialFeverSpawn = -1, g_tutorialFeverSide = 0;
+function tutorialFeverStep() {
+  if (g_triggerHappyFlag) { g_tutorialFever = -1; g_tutorialFeverSpawn = -1; SetStopTimeFlag(false); return; }
+  g_tutorialFever++;
+  if (g_tutorialFeverSpawn < 0 && Enemy.GetEnemyTotal() === 0) {
+    g_tutorialFeverSide ^= 1; const x = g_tutorialFeverSide ? 220 : 420;
+    new EffectTask(EffectTask.EFFECT_I_CAUTION, { x: x - 32, y: 5 }, 60); g_tutorialFeverSpawn = 60;
+  } else if (g_tutorialFeverSpawn > 0 && --g_tutorialFeverSpawn === 0) {
+    g_tutorialFeverSpawn = -1;
+    new Enemy10((g_tutorialFeverSide ? 220 : 420) + g_worldPos.x, -100 + g_worldPos.y, 5, TOP_LOW_SPD, ENEMY_PROPERTY_1);
+  }
+}
 let g_effectAllDeleteFlag = false;
 let g_mapSize = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
 let g_maxLine = [0, 0];
@@ -590,18 +605,18 @@ let g_exitFlag = false;
 
 function EndCombo() { g_combo = 0; }
 /* v1.1.37：トリガーハッピー
-   コンボゲージ（撃破ごとにその時のコンボ数を足す）が 500 になると、500 を使って 20 秒間トリガーハッピー。
+   フィーバーゲージ（v1.1.38：敵を倒すと +1、バリアで弾を防ぐと +1。旧名コンボゲージ）が 30 になると、30 を使って 20 秒間トリガーハッピー。
    発動中は前方・左右の4門が自動で撃ち、撃つ間隔は半分（PlayerCannon.Shoot の tf）。BGM は 1.5 倍速（音も高くなる）。
-   ステージの時間が進んでいる間（STATE_PLAY）だけ発動・進行する。ボーナスゲームなどで 500 になったら、次のステージの時間が動き出してから発動する。
-   発動中にまた 500 になったら残り 20 秒に戻す。ボーナスゲームに入るか、自機がやられたら終わる（コンボゲージはそのまま）。コンボゲージはステージをまたいで引き継ぐ */
-const TRIGGER_HAPPY_FRAMES = 60 * 20, COMBO_GAUGE_MAX = 500, TRIGGER_HAPPY_BGM_RATE = 1.5;
-let g_thRemain = 0, g_thPending = false, g_comboGauge = 0;
+   ステージの時間が進んでいる間（STATE_PLAY）だけ発動・進行する。ボーナスゲームなどで 30 になったら、次のステージの時間が動き出してから発動する。
+   発動中にまた 30 になったら残り 20 秒に戻す。ボーナスゲームに入るか、自機がやられたら終わる（フィーバーゲージはそのまま）。フィーバーゲージはステージをまたいで引き継ぐ */
+const TRIGGER_HAPPY_FRAMES = 60 * 20, FEVER_GAUGE_MAX = 30, TRIGGER_HAPPY_BGM_RATE = 1.5;
+let g_thRemain = 0, g_thPending = false, g_feverGauge = 0;
 function beginTriggerHappy() { g_thRemain = TRIGGER_HAPPY_FRAMES; g_triggerHappyFlag = true; }
 function startTriggerHappy() { if (g_gameState === STATE_PLAY) beginTriggerHappy(); else g_thPending = true; }
 function endTriggerHappy() { g_thRemain = 0; g_triggerHappyFlag = false; }
-function addComboGauge(v) {
-  g_comboGauge += v;
-  while (g_comboGauge >= COMBO_GAUGE_MAX) { g_comboGauge -= COMBO_GAUGE_MAX; startTriggerHappy(); }
+function addFeverGauge(v) {
+  g_feverGauge += v;
+  while (g_feverGauge >= FEVER_GAUGE_MAX) { g_feverGauge -= FEVER_GAUGE_MAX; startTriggerHappy(); }
 }
 function updateTriggerHappy() {
   if (g_thPending && g_gameState === STATE_PLAY) { g_thPending = false; beginTriggerHappy(); }
@@ -613,9 +628,8 @@ function updateTriggerHappy() {
 function AddCombo(x, y, num) {
   if (num === undefined) num = 1;
   g_killEnemy[idiv(g_lineCount, 2)] += num;
-  const prevCombo = g_combo;
   g_combo += num;
-  if (num > 0) addComboGauge(num * prevCombo + num * (num + 1) / 2); // v1.1.37：撃破ごとにその時のコンボ数をコンボゲージに足す
+  if (num > 0) addFeverGauge(num); // v1.1.38：1 体倒すごとにフィーバーゲージ +1
   if (g_combo > 0) { new EffectTask(EffectTask.EFFECT_C_COUNT, { x, y }, 0.0); }
   if (g_comboMax[idiv(g_lineCount, 2)] < g_combo) g_comboMax[idiv(g_lineCount, 2)] = g_combo;
   g_score += g_combo * 10;
@@ -682,7 +696,7 @@ class Resource {
     this.m_titleInfoTex = ['Menu/Setumei/play_setumei', 'Menu/Setumei/Help_setumei', 'Menu/Setumei/Credit_setumei', 'Menu/Setumei/Ranking_setumei', 'Menu/Setumei/Tutorial_setumei', 'Menu/obi', 'Menu/guide_1', 'Menu/anykey_return', 'Credit/Credit_scene', 'Menu/ButtonSelect_sample2', 'Menu/cursor_right', 'Menu/cursor_left'].map(n => L(T + n + '.png'));
     this.m_barrierTex = L(T + 'Barrier/Barrier.png');
     this.m_tempBarrierTex = L(T + 'Barrier/Barrier.png');
-    this.m_tutorialTex = [null, null].concat(['info_1', 'info_2', 'info_3', 'info_4', 'info2_4_2', 'info2_4_50', 'info_5_2', 'info_6', 'info_7', 'info_8_2', 'info2_9', 'info2_9_2', 'info_10', 'info_11_2', 'info_12', 'BONUS_1', 'BONUS_2'].map(n => L(T + 'Tutorial/Tutorial_' + n + '.png')));
+    this.m_tutorialTex = [null, null].concat(['info_1', 'info_2', 'info_3', 'info_4', 'info2_4_2', 'info2_4_50', 'info_5_2', 'info_6', 'info_7', 'info_8_2', 'info2_9', 'info2_9_2', 'info_10', 'info_11_2', 'info_12', 'BONUS_1', 'BONUS_2', 'info_13', 'info_14', 'info_15', 'info_16'].map(n => L(T + 'Tutorial/Tutorial_' + n + '.png')));
     const S = './Resource/SE/', B = './Resource/BGM/';
     this.m_SEArray = []; this.m_SEArray[SE_SELECT] = LoadSoundMem(S + 'Select1.wav'); this.m_SEArray[SE_START] = LoadSoundMem(S + 'syutoku.mp3');
     this.m_SEArray[SE_BOMB] = LoadSoundMem(S + 'EnemyExplosion2.wav'); this.m_SEArray[SE_DEATH_ENEMY] = LoadSoundMem(S + 'PlayerExplosion1.wav');
@@ -780,7 +794,7 @@ Object.assign(Resource, {
   TITLE_INFO_PLAY: 0, TITLE_INFO_HELP: 1, TITLE_INFO_CREDIT: 2, TITLE_INFO_RANKING: 3, TITLE_INFO_EXIT: 4, TITLE_INFO_MENU: 5, TITLE_INFO_M_HELP: 6, TITLE_INFO_HELP_KEY: 7, TITLE_CREDIT: 8,
   TITLE_INFO_OPTION: 9, TITLE_INFO_OPTION_R: 10, TITLE_INFO_OPTION_L: 11,
   TUTORIAL_NON: -1, TUTORIAL_rei: 0, TUTORIAL_rei2: 1, TUTORIAL_HELP1: 2, TUTORIAL_HELP2: 3, TUTORIAL_HELP3: 4, TUTORIAL_HELP4: 5, TUTORIAL_HELP4_2: 6, TUTORIAL_HELP4_3: 7, TUTORIAL_HELP5: 8,
-  TUTORIAL_HELP6: 9, TUTORIAL_HELP7: 10, TUTORIAL_HELP8: 11, TUTORIAL_HELP9: 12, TUTORIAL_HELP9_2: 13, TUTORIAL_HELP10: 14, TUTORIAL_HELP11: 15, TUTORIAL_HELP12: 16, TUTORIAL_BONUS1: 17, TUTORIAL_BONUS2: 18,
+  TUTORIAL_HELP6: 9, TUTORIAL_HELP7: 10, TUTORIAL_HELP8: 11, TUTORIAL_HELP9: 12, TUTORIAL_HELP9_2: 13, TUTORIAL_HELP10: 14, TUTORIAL_HELP11: 15, TUTORIAL_HELP12: 16, TUTORIAL_BONUS1: 17, TUTORIAL_BONUS2: 18, TUTORIAL_HELP13: 19, TUTORIAL_HELP14: 20, TUTORIAL_HELP15: 21, TUTORIAL_HELP16: 22,
   BARRIER_FRAME: 1
 });
 
@@ -1078,9 +1092,9 @@ class PlayScene extends Scene {
     g_comboMax = [0, 0, 0]; g_killEnemy = [0, 0, 0]; g_scoreStage = [0, 0, 0];
     g_barrierState = BARRIER_OFF; g_barrierGauge = BARRIERGAUGE_MAX; g_barrierNUseFrame = 0; g_bombNum = BOMB_INIT_TOTAL;
     g_bulletType = 0; g_timeRate = 1.0; g_pauseFlag = false; g_itemUseFlag = true; g_bonusCount = 0; g_bonusFlag = false; g_bonusSpeedFlag = false;
-    g_recoveryNum = 0; g_oneUpFlag = false; g_triggerHappyFlag = false; g_thRemain = 0; g_thPending = false; g_comboGauge = 0; g_backUpNum = PLAYER_NUM + 2; g_playerDeathState = P_DEATH_NOT;
+    g_recoveryNum = 0; g_oneUpFlag = false; g_triggerHappyFlag = false; g_thRemain = 0; g_thPending = false; g_feverGauge = 0; g_backUpNum = PLAYER_NUM + 2; g_playerDeathState = P_DEATH_NOT;
     if (STAGE2_CHECK && !g_tutorialMode) { g_backUpNum = 30; g_bombNum = 30; } // v1.1.14：Stage2 チェック用（デバッグ）に残機・ボムを 30
-    g_tutorialState = -1; g_tutorialCount = 0; g_fadeCount = 255; g_fadeFlag = true; g_cautionTime = -1; g_warningFlag = false;
+    g_tutorialState = -1; g_tutorialCount = 0; g_tutorialFever = -1; g_tutorialFeverSpawn = -1; g_fadeCount = 255; g_fadeFlag = true; g_cautionTime = -1; g_warningFlag = false;
     ReadLineStage1(); ReadLineStage2(); ReadLineStage3();
     for (let i = 0; i < LINE_TOTAL; i++) { g_LinePosListIt[i] = 0; g_lineSpeedListIt[i] = 0; }
     g_startingLine = { x: 0, y: 0 }; g_startingBonus = { x: 0, y: 0 }; g_lineCount = g_tutorialMode ? LINE_1_1 : (STAGE2_CHECK ? LINE_3_1 : LINE_2_1);
@@ -2947,7 +2961,8 @@ class EnemyManagerTask extends Task {
       }
     }
     if (g_changeTime !== -1) { M.m_elapsedCount = g_changeTime; g_changeTime = -1; }
-    if (Enemy.GetEnemyTotal() === 0 && GetStopTimeFlag() && PlayerCannon.GetPlayerStopFlag()) { PlayerCannon.ForcingPlayer(PlayerCannon.PLAYER_START); SetStopTimeFlag(false); }
+    if (g_tutorialFever >= 0) tutorialFeverStep(); // v1.1.38
+    else if (Enemy.GetEnemyTotal() === 0 && GetStopTimeFlag() && PlayerCannon.GetPlayerStopFlag()) { PlayerCannon.ForcingPlayer(PlayerCannon.PLAYER_START); SetStopTimeFlag(false); }
     const EL = this.m_enemyDatalist;
     autoCautions(EL, this.m_enemyDataIt, M.m_elapsedCount);
     while (this.m_enemyDataIt < EL.length) {
@@ -2961,6 +2976,7 @@ class EnemyManagerTask extends Task {
           case M.TIME_STOP_DATA: SetStopTimeFlag(true); ChangeTime(d.life); this.m_enemyDataIt++; d._brk = true; break;
           case M.PLAYER_STOP_DATA: PlayerCannon.ForcingPlayer(PlayerCannon.PLAYER_STOP); break;
           case M.TUTORIAL_DATA: g_tutorialState = d.life; break;
+          case M.FEVER_WAIT_DATA: g_feverGauge = d.life; g_tutorialFever = 0; SetStopTimeFlag(true); this.m_enemyDataIt++; d._brk = true; break; // v1.1.38：チュートリアルのミッション3
           case M.ENEMY_STRAIGHT: this.m_enemy = new Enemy1(post.x, post.y, d.life, d.type, d.enemyProperty); break;
           case M.ENEMY_PATTERN2: this.m_enemy = new Enemy2(post.x, post.y, d.life, d.type, d.enemyProperty); break;
           case M.ENEMY_PATTERN3: this.m_enemy = new Enemy3(post.x, post.y, d.life, d.type, d.enemyProperty); break;
@@ -3085,6 +3101,7 @@ class EnemyManagerTask extends Task {
   AddWorningData(time) { this.m_enemyDatalist.push({ time, number: EnemyManagerTask.WORNING_DATA, posX: 0, posY: 0, life: 0, type: 0, enemyProperty: 0, absoluteFlag: true }); }
   AddLoopSoundData(time, n) { this.m_enemyDatalist.push({ time, number: EnemyManagerTask.SOUND_DATA, posX: 0, posY: 0, life: n, type: 0, enemyProperty: 0, absoluteFlag: true }); }
   AddTimeStopData(time, ct) { this.m_enemyDatalist.push({ time, number: EnemyManagerTask.TIME_STOP_DATA, posX: 0, posY: 0, life: ct, type: 0, enemyProperty: 0, absoluteFlag: true }); }
+  AddFeverWaitData(time, gauge) { this.m_enemyDatalist.push({ time, number: EnemyManagerTask.FEVER_WAIT_DATA, posX: 0, posY: 0, life: gauge, type: 0, enemyProperty: 0, absoluteFlag: true }); }
   AddPlayerStopData(time) { this.m_enemyDatalist.push({ time, number: EnemyManagerTask.PLAYER_STOP_DATA, posX: 0, posY: 0, life: 0, type: 0, enemyProperty: 0, absoluteFlag: true }); }
   AddTutorialDataList(time, state) { this.m_enemyDatalist.push({ time, number: EnemyManagerTask.TUTORIAL_DATA, posX: 0, posY: 0, life: state, type: 0, enemyProperty: 0, absoluteFlag: true }); }
   AddNextStageData() {
@@ -3095,7 +3112,7 @@ class EnemyManagerTask extends Task {
   }
 }
 Object.assign(EnemyManagerTask, { m_elapsedCount: 0, m_clearCount: 0, m_scoreParticleList: [],
-  CAUTION_DATA: -100, WORNING_DATA: -99, SOUND_DATA: -98, TIME_STOP_DATA: -97, PLAYER_STOP_DATA: -96, TUTORIAL_DATA: -95,
+  CAUTION_DATA: -100, WORNING_DATA: -99, SOUND_DATA: -98, TIME_STOP_DATA: -97, PLAYER_STOP_DATA: -96, TUTORIAL_DATA: -95, FEVER_WAIT_DATA: -94,
   ENEMY_PATTERN1: 0, ENEMY_PATTERN2: 1, ENEMY_PATTERN3: 2, ENEMY_PATTERN4: 3, ENEMY_STRAIGHT: 10, ENEMY_SIN_MOVE: 11, ENEMY_CIRCLE_MOVE: 12, ENEMY_STRAIGHT_CIRCLE: 13,
   ENEMY_STRAIGHT_STRAIGHT: 14, ENEMY_SHOT: 15, BOSS1: 16, ENEMY_BULLET: 17, MIDDLE_BOSS2: 18, BOSS2: 19, ENEMY_CIRCLE_TUTORIAL: 20,
   SPEED_XA_YA: 0, SPEED_XA_YR: 1, SPEED_XR_YA: 2, SPEED_XR_YR: 3, CHASE_CAM: 4 });
@@ -3170,10 +3187,26 @@ EnemyManagerTask.prototype.ReadStageData1 = function () {
  this.AddTutorialDataList(TUTORIAL_TIME10, Resource.TUTORIAL_HELP10);
  this.AddTutorialDataList(TUTORIAL_TIME10+5000, Resource.TUTORIAL_HELP11);
  this.AddTutorialDataList(TUTORIAL_TIME10+10000, Resource.TUTORIAL_HELP12);
- this.AddTutorialDataList(TUTORIAL_TIME10+15000, Resource.TUTORIAL_NON);
- this.AddTimeStopData(TUTORIAL_TIME10+15000, 56000);
- this.AddNextStateList(idiv(LINE_1_2,2)+1, 57000);
- this.AddBonusZoneDataList(58000);
+ // v1.1.38：ボムの説明の後に、フィーバーゲージとトリガーハッピーの説明・ミッション3・敵の群れを追加（元の 57000 以降を 20000 後ろへ）
+ const TUTORIAL_TIME11 = TUTORIAL_TIME10+15000;
+ this.AddTutorialDataList(TUTORIAL_TIME11, Resource.TUTORIAL_HELP13);
+ this.AddTutorialDataList(TUTORIAL_TIME11+5000, Resource.TUTORIAL_HELP14);
+ this.AddTutorialDataList(TUTORIAL_TIME11+10000, Resource.TUTORIAL_HELP15);
+ this.AddFeverWaitData(TUTORIAL_TIME11+10000, FEVER_GAUGE_MAX - 3);
+ this.AddTutorialDataList(TUTORIAL_TIME11+10050, Resource.TUTORIAL_HELP16);
+ { // 敵の群れ（トリガーハッピー中に倒す。時刻順に並べて登録）
+   const sw = [];
+   for (let i = 0; i < 6; i++) {
+     sw.push([TUTORIAL_TIME11+10500+i*1300, 690, 120+(i%3)*90, LEFT_MID_SPD]);
+     sw.push([TUTORIAL_TIME11+10800+i*1300, 160+(i%3)*160, -50, BOT_MID_SPD]);
+     sw.push([TUTORIAL_TIME11+11100+i*1300, -50, 160+(i%3)*90, RIGHT_MID_SPD]);
+   }
+   for (const [t, x, y, ty] of sw) this.AddEnemyDataListRelPos(t, ENEMY_STRAIGHT, x, y, 5, ty, ENEMY_PROPERTY_1);
+ }
+ this.AddTutorialDataList(TUTORIAL_TIME11+20000, Resource.TUTORIAL_NON);
+ this.AddTimeStopData(TUTORIAL_TIME11+20000, 76000);
+ this.AddNextStateList(idiv(LINE_1_2,2)+1, 77000);
+ this.AddBonusZoneDataList(78000);
  this.AddWorldSpeedDataList( 10, SPEED_XA_YR, 0.0, 0.0);
  this.AddWorldSpeedDataList( TUTORIAL_TIME3+3500, SPEED_XA_YR, 0.0, 2.0);
  this.AddWorldSpeedDataList( TUTORIAL_TIME4-500, SPEED_XA_YR, 0.0, 0.0);
@@ -3743,7 +3776,7 @@ class CollisionTask extends Task {
       if (g_playerDeathState !== P_DEATH_NOT) break;
       const r = b.GetSize() + this.m_playerCollisionSize, x = b.GetPosition().x - playerPos.x, y = b.GetPosition().y - playerPos.y;
       if (r * r >= x * x + y * y) {
-        if (g_barrierState === BARRIER_ON) { if (g_tutorialState === Resource.TUTORIAL_HELP9_2) g_tutorialBarrier++; }
+        if (g_barrierState === BARRIER_ON) { if (g_tutorialState === Resource.TUTORIAL_HELP9_2) g_tutorialBarrier++; addFeverGauge(1); } // v1.1.38：バリアで弾を防ぐとフィーバーゲージ +1
         else PlayerTask.AddDamageLevel(b.GetDamage());
         b.DeleteIt();
       }
@@ -4155,6 +4188,11 @@ class InfomationTask extends Task {
       if (P.m_srRank >= 0) DrawRotaGraph2(WINDOW_WIDTH + 500 - RW * P.m_srPosRate, WINDOW_HEIGHT - 60, idiv(res.GetStageResultWidth(P.m_srRank), 2), res.GetStageResultHeight(P.m_srRank), 1.0, 0.0, res.GetStageResultTex(P.m_srRank), true, false);
     }
     if (g_tutorialState >= 0) DrawGraph(0, 0, res.GetTutorialTex(g_tutorialState), true);
+    if (g_tutorialState === Resource.TUTORIAL_HELP15) { // v1.1.38：ミッション3 のフィーバーゲージ
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.font = "400 22px 'Noto Sans JP', 'Yu Gothic UI', 'Meiryo UI', sans-serif";
+      ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+      ctx.fillText(Math.min(FEVER_GAUGE_MAX, Math.floor(g_feverGauge)) + ' / ' + FEVER_GAUGE_MAX, 140, 120); ctx.restore();
+    }
   }
 }
 
@@ -4344,20 +4382,20 @@ const ShotPanel = (() => {
    原作では InfomationTask がゲーム画面下部（y=429〜474）に描いていた
    バリアゲージ・残機・ボム・スコアを、原作の画像のまま右側の列に描く。
    ========================================================= */
-const HUD_W = 256, HUD_H = 196; // v1.1.37：コンボゲージの行を追加（156 → 196）
+const HUD_W = 256, HUD_H = 196; // v1.1.37：フィーバーゲージの行を追加（156 → 196）
 const HudPanel = (() => {
   let hcv = null, hctx = null, wide = false;
   // 原作 UI/Frame.png の切り出し位置 [sx, sy, w, h] と描画先 [dx, dy]
   const L_STD = {
     LABEL: { barrier: [21, 429, 232, 46, 12, 6], player: [292, 429, 71, 19, 12, 62], bomb: [407, 431, 57, 15, 132, 64], score: [549, 433, 67, 15, 12, 130] },
     W: HUD_W, H: HUD_H, GAUGE_X: 14, GAUGE_Y: 32, SHIP_X: 12, SHIP_Y: 86, BOMB_X: 132, BOMB_Y: 86, SCORE_X: 120, SCORE_Y: 130,
-    COMBO_LX: 12, COMBO_LY: 158, COMBO_NX: 246, COMBO_BX: 14, COMBO_BY: 176, COMBO_BW: 232, COMBO_BH: 12
+    FEVER_LX: 12, FEVER_LY: 158, FEVER_NX: 246, FEVER_BX: 14, FEVER_BY: 176, FEVER_BW: 232, FEVER_BH: 12
   };
   // 縦画面用：バリア・プレイヤー・ボムを1行、スコアを下の行に
   const L_WIDE = {
     LABEL: { barrier: [21, 429, 232, 46, 8, 6], player: [292, 429, 71, 19, 254, 6], bomb: [407, 431, 57, 15, 360, 8], score: [549, 433, 67, 15, 8, 66] },
     W: 480, H: 108, GAUGE_X: 10, GAUGE_Y: 32, SHIP_X: 254, SHIP_Y: 27, BOMB_X: 360, BOMB_Y: 26, SCORE_X: 116, SCORE_Y: 66,
-    COMBO_LX: 8, COMBO_LY: 90, COMBO_NX: 240, COMBO_BX: 254, COMBO_BY: 90, COMBO_BW: 216, COMBO_BH: 12
+    FEVER_LX: 8, FEVER_LY: 90, FEVER_NX: 240, FEVER_BX: 254, FEVER_BY: 90, FEVER_BW: 216, FEVER_BH: 12
   };
   let L = L_STD;
   function setWide(w) {
@@ -4391,15 +4429,16 @@ const HudPanel = (() => {
       // スコア（7桁）
       for (let i = 0; i < 7; i++) { let par = 1; for (let j = 0; j < 6 - i; j++) par *= 10; DrawGraph(SCORE_X + 12 * i, SCORE_Y, res.GetScoreNumTex(idiv(g_score, par) % 10), true); }
     } finally { ctx = saved; }
-    // v1.1.37：コンボゲージ（COMBO の文字は Info/combo_mini.png から切り出し）
+    // v1.1.37：フィーバーゲージ（v1.1.37 ではコンボゲージ）
     {
-      const { COMBO_LX, COMBO_LY, COMBO_NX, COMBO_BX, COMBO_BY, COMBO_BW, COMBO_BH } = L, cw = res.GetComboWordTex();
-      if (cw && cw.img && cw.img.complete) hctx.drawImage(cw.img, 5, 16, 56, 13, COMBO_LX, COMBO_LY, 56, 13);
-      hctx.save(); hctx.font = "700 14px 'Noto Sans Mono', 'Consolas', monospace"; hctx.fillStyle = '#ffffff'; hctx.textBaseline = 'top'; hctx.textAlign = 'right';
-      hctx.fillText(Math.floor(g_comboGauge) + ' / ' + COMBO_GAUGE_MAX, COMBO_NX, COMBO_LY - 2);
-      hctx.strokeStyle = '#ffffff'; hctx.lineWidth = 2; hctx.strokeRect(COMBO_BX - 1, COMBO_BY - 1, COMBO_BW + 2, COMBO_BH + 2);
+      const { FEVER_LX, FEVER_LY, FEVER_NX, FEVER_BX, FEVER_BY, FEVER_BW, FEVER_BH } = L;
+      hctx.save(); hctx.font = "700 14px 'Noto Sans Mono', 'Consolas', monospace"; hctx.fillStyle = '#ffffff'; hctx.textBaseline = 'top';
+      hctx.textAlign = 'left'; hctx.fillText('FEVER', FEVER_LX, FEVER_LY - 2); // v1.1.38：コンボゲージ → フィーバーゲージ
+      hctx.textAlign = 'right';
+      hctx.fillText(Math.floor(g_feverGauge) + ' / ' + FEVER_GAUGE_MAX, FEVER_NX, FEVER_LY - 2);
+      hctx.strokeStyle = '#ffffff'; hctx.lineWidth = 2; hctx.strokeRect(FEVER_BX - 1, FEVER_BY - 1, FEVER_BW + 2, FEVER_BH + 2);
       hctx.fillStyle = g_thRemain > 0 ? '#FFD600' : '#FF8C00';
-      hctx.fillRect(COMBO_BX + 1, COMBO_BY + 1, Math.round((COMBO_BW - 2) * Math.min(1, g_comboGauge / COMBO_GAUGE_MAX)), COMBO_BH - 2);
+      hctx.fillRect(FEVER_BX + 1, FEVER_BY + 1, Math.round((FEVER_BW - 2) * Math.min(1, g_feverGauge / FEVER_GAUGE_MAX)), FEVER_BH - 2);
       hctx.restore();
     }
     // ラベルと枠（UI/Frame.png から切り出し）
