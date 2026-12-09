@@ -41,3 +41,7 @@ Direcshot 作業用スクリプト（dev フォルダー）
   make_tutorial_panels.py：Tutorial_info_13〜16.png（フィーバーゲージ・トリガーハッピーの説明とミッション3）を作る。
     python3 make_tutorial_panels.py ../Resource/Texture/Tutorial
   tutorial_panel.py：パネルの土台と文字入れ（Pillow と Noto Sans CJK JP が必要）。
+
+■ ステージ名の画像（v1.1.44〜）
+  make_stage_title.py：Wall/stagewall2.png の右の枠に「Bullet Train」を入れる（原作の文字を切り出し、B・e・n は同じ太さで作る）。
+    python3 make_stage_title.py ../Resource/Texture/Wall <出力ファイル>

@@ -1,4 +1,4 @@
-Direcshot - ディレクショット - HTML版 v1.1.43
+Direcshot - ディレクショット - HTML版 v1.1.44
 ==================================================
 
 ■ 起動方法
@@ -6,7 +6,7 @@ Direcshot - ディレクショット - HTML版 v1.1.43
     「タップして開始」を押す（縦画面・横画面のどちらでも遊べます）
   ・PC：
     1. zip をすべて展開する（フォルダー構成を変えない）
-    2. direcshot_v1.1.43.html を Microsoft Edge または Google Chrome で開く
+    2. direcshot_v1.1.44.html を Microsoft Edge または Google Chrome で開く
        （公開ページを開いてもかまいません）
     3. 「クリックして開始」を押す
     ※ HTML と Resource フォルダーは必ず同じ場所に置いてください。
@@ -92,8 +92,8 @@ Direcshot - ディレクショット - HTML版 v1.1.43
 
 ■ デバッグ版（v1.1.43〜）
   HTML のアドレスの末尾に ?debug を付けて開くとデバッグ版になります（バージョン表示の後ろに「（デバッグ版）」）。
-    通常版：https://zaki-427.github.io/direcshot/direcshot_v1.1.43.html
-    デバッグ版：https://zaki-427.github.io/direcshot/direcshot_v1.1.43.html?debug
+    通常版：https://zaki-427.github.io/direcshot/direcshot_v1.1.44.html
+    デバッグ版：https://zaki-427.github.io/direcshot/direcshot_v1.1.44.html?debug
   デバッグ版だけで使えるもの：
   ・武器を選ぶ欄、ゲーム画面左上のステージ内の時刻、?debug&stage=2（Stage2 から・残機とボム 30）
   ・原作の開発用キー：M／N（武器の切り替え）、B（敵を全部消す）、Q（自機をやられた状態にする）、
@@ -126,11 +126,12 @@ Direcshot - ディレクショット - HTML版 v1.1.43
   原作に残っていた Stage2 を確認するため、HTML のアドレスの末尾に ?debug&stage=2 を
   付けて開くと、Play が Stage2 から始まります（バージョン表示の後ろに
   「（Stage2 チェック）」と出ます）。
-    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.43.html?debug&stage=2
+    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.44.html?debug&stage=2
   Stage2 のリザルトの後はタイトルへ戻ります。付けずに開いたときは Stage1 から始まります。
   デバッグ用に、残機とボムが 30 で始まります。
 
 ■ 更新履歴
+  v1.1.44：Stage2 のステージ名を「Bullet Train」に（開始時の壁の画像。原作では First Attack のままだった）。
   v1.1.43：デバッグ用の機能を、アドレスに ?debug を付けたとき（デバッグ版）だけ使えるように変更。
   v1.1.42：チュートリアルのボーナスで、どのレーンにもゴール側に「3 − 今のボム数」個のボムを置く。
            取り逃しても Stage1 はボム 3 つで始まる。
