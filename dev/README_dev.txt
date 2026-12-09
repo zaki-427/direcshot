@@ -36,3 +36,8 @@ Direcshot 作業用スクリプト（dev フォルダー）
     通常・?stage=2・狭い画面の 3 つで、プレイ開始直後の画面（h18_*.png）を撮る。
   shot_time.py <HTML>
     900 フレーム進めて、左上のステージ内の時刻の部分（h18b.png）を撮る。
+
+■ チュートリアルの説明パネル（v1.1.38〜）
+  make_tutorial_panels.py：Tutorial_info_13〜16.png（フィーバーゲージ・トリガーハッピーの説明とミッション3）を作る。
+    python3 make_tutorial_panels.py ../Resource/Texture/Tutorial
+  tutorial_panel.py：パネルの土台と文字入れ（Pillow と Noto Sans CJK JP が必要）。
