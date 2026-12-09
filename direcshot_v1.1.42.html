@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.40</title>
+<title>Direcshot - ディレクショット - v1.1.42</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -35,11 +35,11 @@
   #side.hidden { visibility: hidden; }
   #hudbox { padding: 16px; border: 1px solid #767676; border-radius: 8px; background: #000; }
   #hud { display: block; width: 256px; height: 196px; }
-  /* v1.1.40：デバッグ用の武器の選択欄（リリース時に消す） */
+  /* v1.1.42：デバッグ用の武器の選択欄（リリース時に消す） */
   #dbgbox { display: flex; flex-direction: column; gap: 4px; }
   #dbgbox label { font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
   #dbgweapon { font: inherit; font-size: 16px; line-height: 1.5; min-height: 44px; padding: 4px 8px; color: #1A1A1A; background: #FFFFFF; border: 1px solid #767676; border-radius: 8px; }
-  /* v1.1.40：音量（音：オン の下） */
+  /* v1.1.42：音量（音：オン の下） */
   #sndbox { display: flex; flex-direction: column; gap: 4px; }
   #volbox { display: flex; align-items: center; gap: 8px; }
   #volbox label { flex: none; white-space: nowrap; font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
@@ -99,7 +99,7 @@
   /* 横画面：左に音・ポーズ・タイトルへ・ステータス、右に上からボム・バリア・ショット */
   body.landscape #main { height: 100%; align-items: center; gap: 8px; padding: 0 4px; }
   body.landscape #touchbar { display: none; }
-  /* v1.1.40：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
+  /* v1.1.42：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
   body.landscape #padA { overflow-y: auto; max-height: 100%; justify-content: flex-start !important; }
   body.landscape #padA > :first-child { margin-top: auto; } body.landscape #padA > :last-child { margin-bottom: auto; }
   body.landscape .pad { display: flex; flex-direction: column; justify-content: center; gap: 8px; width: 160px; flex: none; }
@@ -172,7 +172,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.40';
+const VERSION = '1.1.42';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 const STAGE2_CHECK = (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
@@ -1585,6 +1585,7 @@ class PlayerCannon {
       if (g_lineCount !== LINE_TOTAL - 1) {
         BGMTask.PlayBGM(BGM_GAME_PLAY);
         g_gameState = STATE_START; g_scoreStage[idiv(g_lineCount, 2)] = g_score; g_combo = 0; g_lineCount++;
+        if (g_lineCount === LINE_2_1 && g_bombNum < BOMB_INIT_TOTAL) g_bombNum = BOMB_INIT_TOTAL; // v1.1.42：チュートリアルの後、Stage1 はボム 3 つで始める（ボーナスで取り逃した分）
         const lp = linePos(g_lineCount);
         this.m_position.x = lp.x; this.m_position.y = lp.y + 600;
         g_worldPos.x = this.m_position.x - 320; g_worldPos.y = this.m_position.y - 380;
@@ -1619,43 +1620,46 @@ class PlayerCannon {
     // item は取る順（1 番目＝最初）。0＝なし、-1＝点滅して武器が変わるアイテム（ITEM_TYPE_RAND）
     const _ = 0, S1 = ITEM_TYPE_SCORE_100, K1 = ITEM_TYPE_SCORE_1000, K5 = ITEM_TYPE_SCORE_5000, K10 = ITEM_TYPE_SCORE_10000,
       UP = ITEM_TYPE_ONE_UP, BM = ITEM_TYPE_BOMB_UP, RND = ITEM_TYPE_RAND;
+    // v1.1.41：重みを、グループごとの「少なくとも1つのレーンに出る確率」が A・B 13.87%／C〜G 27.75%／Z 13.87%／H・AC 34.69%／I〜X 48.56%／Y 83.25%／AA〜AE 55.50% になるよう調整（合計 8192：rand() の範囲 32768 を割り切れる数にして、余りによる偏りをなくす）
     const itemArray = [
-      { name: 'A', weight: 5, item: [S1, _, _, _, _, K1, K1, K1, K1, K1, BM, UP] },
-      { name: 'B', weight: 5, item: [K5, _, _, _, _, _, _, _, _, _, BM, UP] },
-      { name: 'C', weight: 10, item: [S1, _, _, _, _, K1, K1, K1, K1, K1, BM, BM] },
-      { name: 'D', weight: 10, item: [K5, _, _, _, _, _, _, _, _, _, BM, BM] },
-      { name: 'E', weight: 10, item: [UP, _, _, _, _, _, _, _, _, _, K5, K5] },
-      { name: 'F', weight: 10, item: [K10, _, _, _, _, _, _, _, _, K5, K5, UP] },
-      { name: 'G', weight: 10, item: [UP, _, _, _, _, _, _, K5, K5, K5, K5, ITEM_TYPE_SHOT_NOMAL] },
-      { name: 'H', weight: 30, item: [BM, _, _, _, _, _, _, _, _, _, K5, K5] },
-      { name: 'I', weight: 50, item: [ITEM_TYPE_SHOT_NOMAL, _, _, _, K5, _, K5, _, K5, _, K5, UP] },
-      { name: 'J', weight: 50, item: [ITEM_TYPE_SHOT_NOMAL, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'K', weight: 50, item: [ITEM_TYPE_SHOT_PIERCE, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'L', weight: 50, item: [ITEM_TYPE_SHOT_PLASMA, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'M', weight: 50, item: [ITEM_TYPE_SHOT_MISSILE, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'N', weight: 50, item: [ITEM_TYPE_SHOT_SNIPER, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'O', weight: 50, item: [ITEM_TYPE_SHOT_LAZER, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'P', weight: 50, item: [ITEM_TYPE_SHOT_SENTRY, _, _, _, _, _, _, _, _, _, _, BM] },
-      { name: 'Q', weight: 50, item: [ITEM_TYPE_SHOT_SENTRY, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'R', weight: 50, item: [ITEM_TYPE_SHOT_PHOENIX, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'S', weight: 50, item: [ITEM_TYPE_SHOT_MAGNET, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'T', weight: 50, item: [ITEM_TYPE_SHOT_GRAVITY, _, _, _, _, _, _, _, _, _, _, BM] },
-      { name: 'U', weight: 50, item: [ITEM_TYPE_SHOT_GRAVITY, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'V', weight: 50, item: [ITEM_TYPE_SHOT_CSPARK, _, _, _, _, _, _, _, _, _, _, BM] },
-      { name: 'W', weight: 50, item: [ITEM_TYPE_SHOT_CSPARK, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'X', weight: 50, item: [ITEM_TYPE_SHOT_SWORD, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'Y', weight: 80, item: [RND, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
-      { name: 'Z', weight: 20, item: [K10, _, _, _, _, _, _, _, _, K10, K10, RND] },
-      { name: 'AA', weight: 100, item: [K5, _, _, _, _, _, _, K5, K5, K5, K5, K5] },
-      { name: 'AB', weight: 100, item: [S1, _, _, _, _, _, _, _, _, K10, K10, K10] },
-      { name: 'AC', weight: 30, item: [K10, _, _, _, _, _, _, _, _, _, _, K10] },
-      { name: 'AD', weight: 100, item: [K5, _, _, _, _, _, _, _, _, K5, K5, K5] },
-      { name: 'AE', weight: 100, item: [S1, _, _, _, _, _, _, _, _, _, K10, K10] }
+      { name: 'A', weight: 149, item: [S1, _, _, _, _, K1, K1, K1, K1, K1, BM, UP] },
+      { name: 'B', weight: 149, item: [K5, _, _, _, _, _, _, _, _, _, BM, UP] },
+      { name: 'C', weight: 125, item: [S1, _, _, _, _, K1, K1, K1, K1, K1, BM, BM] },
+      { name: 'D', weight: 125, item: [K5, _, _, _, _, _, _, _, _, _, BM, BM] },
+      { name: 'E', weight: 125, item: [UP, _, _, _, _, _, _, _, _, _, K5, K5] },
+      { name: 'F', weight: 125, item: [K10, _, _, _, _, _, _, _, _, K5, K5, UP] },
+      { name: 'G', weight: 125, item: [UP, _, _, _, _, _, _, K5, K5, K5, K5, ITEM_TYPE_SHOT_NOMAL] },
+      { name: 'H', weight: 403, item: [BM, _, _, _, _, _, _, _, _, _, K5, K5] },
+      { name: 'I', weight: 74, item: [ITEM_TYPE_SHOT_NOMAL, _, _, _, K5, _, K5, _, K5, _, K5, UP] },
+      { name: 'J', weight: 74, item: [ITEM_TYPE_SHOT_NOMAL, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'K', weight: 74, item: [ITEM_TYPE_SHOT_PIERCE, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'L', weight: 74, item: [ITEM_TYPE_SHOT_PLASMA, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'M', weight: 74, item: [ITEM_TYPE_SHOT_MISSILE, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'N', weight: 74, item: [ITEM_TYPE_SHOT_SNIPER, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'O', weight: 74, item: [ITEM_TYPE_SHOT_LAZER, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'P', weight: 74, item: [ITEM_TYPE_SHOT_SENTRY, _, _, _, _, _, _, _, _, _, _, BM] },
+      { name: 'Q', weight: 74, item: [ITEM_TYPE_SHOT_SENTRY, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'R', weight: 74, item: [ITEM_TYPE_SHOT_PHOENIX, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'S', weight: 74, item: [ITEM_TYPE_SHOT_MAGNET, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'T', weight: 74, item: [ITEM_TYPE_SHOT_GRAVITY, _, _, _, _, _, _, _, _, _, _, BM] },
+      { name: 'U', weight: 74, item: [ITEM_TYPE_SHOT_GRAVITY, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'V', weight: 74, item: [ITEM_TYPE_SHOT_CSPARK, _, _, _, _, _, _, _, _, _, _, BM] },
+      { name: 'W', weight: 74, item: [ITEM_TYPE_SHOT_CSPARK, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'X', weight: 74, item: [ITEM_TYPE_SHOT_SWORD, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'Y', weight: 3565, item: [RND, _, _, _, _, _, _, K1, K1, K1, K1, K1] },
+      { name: 'Z', weight: 298, item: [K10, _, _, _, _, _, _, _, _, K10, K10, RND] },
+      { name: 'AA', weight: 354, item: [K5, _, _, _, _, _, _, K5, K5, K5, K5, K5] },
+      { name: 'AB', weight: 354, item: [S1, _, _, _, _, _, _, _, _, K10, K10, K10] },
+      { name: 'AC', weight: 403, item: [K10, _, _, _, _, _, _, _, _, _, _, K10] },
+      { name: 'AD', weight: 354, item: [K5, _, _, _, _, _, _, _, _, K5, K5, K5] },
+      { name: 'AE', weight: 354, item: [S1, _, _, _, _, _, _, _, _, _, K10, K10] }
     ];
     // v1.1.40：チュートリアルのボーナスは武器だけの専用テーブル（12 種類の武器を均等に、レーンの最初に 1 つだけ）
     if (idiv(g_lineCount, 2) === 0) {
       itemArray.length = 0;
-      for (const t of WEAPON_ITEMS) itemArray.push({ name: 'TUT' + t, weight: 1, item: [t, _, _, _, _, _, _, _, _, _, _, _] });
+      // v1.1.42：どのレーンにも、ゴール側に「3 − 今のボム数」個のボムを置く（チュートリアルで使った分を取り戻す）
+      const bombs = Math.max(0, BOMB_INIT_TOTAL - g_bombNum);
+      for (const t of WEAPON_ITEMS) { const it = [t, _, _, _, _, _, _, _, _, _, _, _]; for (let k = 0; k < bombs; k++) it[11 - k] = BM; itemArray.push({ name: 'TUT' + t, weight: 1, item: it }); }
     }
     const laneItems = [-1, -1, -1];
     let size = 0; for (let i = itemArray.length - 1; i >= 0; i--) size += itemArray[i].weight;
