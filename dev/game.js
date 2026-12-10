@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.50';
+const VERSION = '1.1.51';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 // v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
 const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
@@ -2832,7 +2832,7 @@ class EnemyManagerTask extends Task {
   constructor() {
     super();
     this.m_nextTime = [-1, -1, -1, -1];
-    this.m_s3YList = []; this.m_s3YIt = 0; // v1.1.46：Stage3 の位置で出す敵・アイテム
+    this.m_s3YList = []; this.m_s3YIt = 0; this.m_s3Route = null; // v1.1.46：Stage3 の位置で出す敵・アイテム
     this.m_enemyDatalist = []; this.m_bonusZoneDatalist = []; this.m_worldSpeedDatalist = []; this.m_itemDatalist = [];
     // 原作（TOGO版）はチュートリアル（ReadStageData1）を飛ばして Stage1（ReadStageData2）から始まる並び。
     // ブラウザー版のチュートリアルでは ReadStageData1 → Stage1 の順に読み込む。
@@ -3614,26 +3614,42 @@ const S3_ROUTE_SPEED = 3.0; // v1.1.49 まで 4.0。v1.1.50：自機の進行が
 const S3_BOSS_POINTER_INTERVAL = 150, S3_BOSS_POINTER_VY = 1.2;
 let g_s3 = null;
 function stage3Reset() {
-  const P = (x, y, sp) => ({ x, y, sp }), c = (...pts) => ({ c: pts });
+  const P = (x, y, sp) => ({ x, y, sp }), c = (...pts) => ({ c: pts }), V = S3_ROUTE_SPEED;
   g_s3 = {
     pieces: [
-      c(P(320, 700, 2.0), P(320, 500, 3.0), P(320, 0, S3_ROUTE_SPEED), P(320, -1400, S3_ROUTE_SPEED)),
-      // 分岐1（短い：すぐ合流）。初期は左（障害物あり）
+      // v1.1.51：道中を長く（狭い分岐 → 狭い分岐 → 広い分岐 → 狭い分岐 → 広い分岐 → ボス）。狭い＝すぐ合流して隣のルートが見える、広い＝画面の外まで離れる
+      c(P(320, 700, 2.0), P(320, 500, 3.0), P(320, 0, V), P(320, -1400, V)),
+      // 分岐1（狭い）。初期は左（障害物あり）、右は横切る敵
       { p: { x: 410, y: -1480 }, sel: 0, alts: [
-        [P(180, -1650, S3_ROUTE_SPEED), P(180, -2250, S3_ROUTE_SPEED), P(320, -2450, S3_ROUTE_SPEED)],
-        [P(460, -1650, S3_ROUTE_SPEED), P(460, -2250, S3_ROUTE_SPEED), P(320, -2450, S3_ROUTE_SPEED)]] },
-      c(P(320, -3000, S3_ROUTE_SPEED)),
-      // 分岐2（長い：画面の外まで離れる別ルート）。左＝敵とアイテムが多い、右＝障害物が並ぶ
-      { p: { x: 410, y: -3080 }, sel: 0, alts: [
-        [P(120, -3250, S3_ROUTE_SPEED), P(-260, -3600, S3_ROUTE_SPEED), P(-260, -5300, S3_ROUTE_SPEED), P(120, -5700, S3_ROUTE_SPEED), P(320, -5900, S3_ROUTE_SPEED)],
-        [P(520, -3250, S3_ROUTE_SPEED), P(900, -3600, S3_ROUTE_SPEED), P(900, -5300, S3_ROUTE_SPEED), P(520, -5700, S3_ROUTE_SPEED), P(320, -5900, S3_ROUTE_SPEED)]] },
-      c(P(320, -6600, S3_ROUTE_SPEED)),
+        [P(180, -1650, V), P(180, -2250, V), P(320, -2450, V)],
+        [P(460, -1650, V), P(460, -2250, V), P(320, -2450, V)]] },
+      c(P(320, -2900, V)),
+      // 分岐2（狭い）。初期は右（弾を撃つ敵の下を通る）、左は障害物の奥にボム
+      { p: { x: 410, y: -2980 }, sel: 1, alts: [
+        [P(200, -3150, V), P(200, -3750, V), P(320, -3950, V)],
+        [P(440, -3150, V), P(440, -3750, V), P(320, -3950, V)]] },
+      c(P(320, -4400, V)),
+      // 分岐3（広い）。左＝敵とアイテムが多い、右＝障害物が並ぶ
+      { p: { x: 410, y: -4480 }, sel: 0, alts: [
+        [P(120, -4650, V), P(-260, -5000, V), P(-260, -6700, V), P(120, -7100, V), P(320, -7300, V)],
+        [P(520, -4650, V), P(900, -5000, V), P(900, -6700, V), P(520, -7100, V), P(320, -7300, V)]] },
+      c(P(320, -7800, V)),
+      // 分岐4（狭い）。左は障害物が交互に並ぶ、右は左右から敵の群れ
+      { p: { x: 410, y: -7880 }, sel: 0, alts: [
+        [P(160, -8050, V), P(160, -8750, V), P(320, -8950, V)],
+        [P(480, -8050, V), P(480, -8750, V), P(320, -8950, V)]] },
+      c(P(320, -9400, V)),
+      // 分岐5（広い）。分岐3と逆：左＝障害物と弾を撃つ敵、右＝敵の群れとアイテム（1UP）
+      { p: { x: 410, y: -9480 }, sel: 1, alts: [
+        [P(120, -9650, V), P(-260, -10000, V), P(-260, -11700, V), P(120, -12100, V), P(320, -12300, V)],
+        [P(520, -9650, V), P(900, -10000, V), P(900, -11700, V), P(520, -12100, V), P(320, -12300, V)]] },
+      c(P(320, -13000, V)),
     ],
     branches: [], pointers: [], rail: { off: 0, target: 0, spd: 0 }, split: null, ptrCount: 0
   };
   stage3Flatten();
   // ボス区間（後半）：最初の点は前半の終点に平行移動される（EnemyManagerTask の m_nextTime の処理）
-  AddLine(LINE_4_2, 320, -6600, 1.0); AddLine(LINE_4_2, 320, -66600, 1.0);
+  AddLine(LINE_4_2, 320, -13000, 1.0); AddLine(LINE_4_2, 320, -73000, 1.0);
 }
 // 分岐の選択に合わせて前半のルート（LINE_4_1）を作り直す。分岐点より前の点は変わらないので、自機の進み具合（添字）はそのまま使える
 function stage3Flatten() {
@@ -3681,7 +3697,7 @@ function stage3Exec(mgr) {
     const YL = mgr.m_s3YList, M = EnemyManagerTask;
     while (mgr.m_s3YIt < YL.length && g_worldPos.y <= YL[mgr.m_s3YIt].trig) {
       const d = YL[mgr.m_s3YIt++], sx = d.x - g_worldPos.x;
-      if (sx < -300 || sx > WINDOW_WIDTH + 300) continue; // 選ばなかったルート
+      if (d.route ? g_s3.branches[d.route[0]].sel !== d.route[1] : (sx < -300 || sx > WINDOW_WIDTH + 300)) continue; // 選ばなかったルート（v1.1.51：広い分岐は向きで判断）
       if (d.item != null) { ItemTask.MakeItem(d.x, d.y, d.item, false); continue; }
       switch (d.number) {
         case M.ENEMY_STRAIGHT: new Enemy1(d.x, d.y, d.life, d.type, d.prop); break;
@@ -3764,12 +3780,15 @@ class Enemy14 extends Enemy {
     this.m_collisionFlagPlayer = false; this.m_step = 0; this.m_count = 0;
     this.m_sx = posX - g_worldPos.x; this.m_sy = posY - g_worldPos.y; this.m_fromX = this.m_sx; this.m_tx = this.m_sx; this.m_side = 0; this.m_shots = 0;
     this.m_maxLife = life; // v1.1.48：3 方向弾は体力が半分以下になってから
-    this.m_cycle = 0; this.m_fromY = this.m_sy; // v1.1.49：2 回に 1 回、連射の後に近づく（射程の短い武器でも届くように）
+    this.m_cycle = 0; this.m_fromY = this.m_sy;
+    this.m_rage = false; this.m_rageFx = 0; // v1.1.51：体力が半分以下になったら色を変える（3 方向弾を撃ち始める合図） // v1.1.49：2 回に 1 回、連射の後に近づく（射程の短い武器でも届くように）
   }
   railSX(side) { return g_s3 && g_s3.split ? stage3RailX(side) - g_worldPos.x : 320 + side * S3_RAIL_GAP; }
   Exec() {
     if (enemyDeathStep(this)) return;
     const tr = GetTimeRate(); this.m_count += tr;
+    if (!this.m_rage && this.m_life <= this.m_maxLife / 2) { this.m_rage = true; this.m_rageFx = 45; SETask.PlaySE(SE_DEATH_ENEMY); }
+    if (this.m_rageFx > 0) this.m_rageFx -= tr;
     const move = (to, n) => { const k = Math.min(1, this.m_count / n); this.m_sx = this.m_fromX + (to - this.m_fromX) * (1 - (1 - k) * (1 - k)); return k >= 1; };
     const moveY = (to, n) => { const k = Math.min(1, this.m_count / n); this.m_sy = this.m_fromY + (to - this.m_fromY) * (1 - (1 - k) * (1 - k)); return k >= 1; };
     const after = () => (this.m_life <= this.m_maxLife / 2 ? 5 : 1); // 中央に戻った後：体力が半分以下なら 3 方向弾
@@ -3803,6 +3822,16 @@ class Enemy14 extends Enemy {
       const x = this.railSX(this.m_side), a = this.m_step === 2 ? (Math.floor(this.m_count / 6) % 2 ? 60 : 120) : 90;
       SetDrawBlendMode(DX_BLENDMODE_ALPHA, a); DrawBox(x - 26, this.m_sy + 30, x + 26, WINDOW_HEIGHT, 0xff2020, true); SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
     }
+    // v1.1.51：体力が半分以下は赤みがかった色＋赤い光。切り替わった瞬間は赤い輪が広がる
+    if (this.m_rage) {
+      const t = performance.now() / 1000; ctx.save();
+      const g = ctx.createRadialGradient(this.m_sx, this.m_sy, 8, this.m_sx, this.m_sy, 70);
+      g.addColorStop(0, 'rgba(255,40,40,' + (0.35 + 0.15 * Math.sin(t * 8)) + ')'); g.addColorStop(1, 'rgba(255,40,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(this.m_sx, this.m_sy, 70, 0, Math.PI * 2); ctx.fill();
+      if (this.m_rageFx > 0) { const k = 1 - this.m_rageFx / 45; ctx.strokeStyle = 'rgba(255,60,60,' + (1 - k) + ')'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(this.m_sx, this.m_sy, 40 + 160 * k, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.restore();
+      SetDrawBright(255, 120, 120);
+    }
     damageBright(this);
     // v1.1.47：絵を SN-4 スナイパー・ダイヤに。予告中はチャージの 4 枚を順に、連射中はチャージの最後の絵
     const tex = this.m_step === 2 ? res.m_s3BossChargeTex[Math.min(3, Math.floor(this.m_count / 18))] : this.m_step === 3 ? res.m_s3BossChargeTex[3] : res.m_s3BossTex;
@@ -3812,36 +3841,56 @@ class Enemy14 extends Enemy {
 }
 
 // Stage3（試作）の敵・ルート以外のデータ。分岐の区間の敵は位置で出す（AddS3AtY）
-EnemyManagerTask.prototype.AddS3AtY = function (number, x, y, life, type, prop) { this.m_s3YList.push({ trig: y + 140, number, x, y, life, type, prop }); };
-EnemyManagerTask.prototype.AddS3ItemAtY = function (x, y, item) { this.m_s3YList.push({ trig: y + 140, x, y, item }); };
+// v1.1.51：m_s3Route＝[分岐の番号, 向き] を設定している間に足したものは、その向きを選んだときだけ出す（広い分岐で隣のルートの敵が出ないように）
+EnemyManagerTask.prototype.AddS3AtY = function (number, x, y, life, type, prop) { this.m_s3YList.push({ trig: y + 140, number, x, y, life, type, prop, route: this.m_s3Route }); };
+EnemyManagerTask.prototype.AddS3ItemAtY = function (x, y, item) { this.m_s3YList.push({ trig: y + 140, x, y, item, route: this.m_s3Route }); };
 EnemyManagerTask.prototype.ReadStageData4 = function () {
   const { ENEMY_STRAIGHT, ENEMY_BULLET, BOSS3, SPEED_XR_YR } = EnemyManagerTask;
   this.AddLoopSoundData(0, BGM_GAME_PLAY2); // 仮（Stage2 の曲）
   this.AddWorldSpeedDataList(0, SPEED_XR_YR, 0.0, 0.0); // 画面は自機に合わせて縦横にスクロール（長い分岐で画面の外まで離れるため）
   // 前半：時刻は 1500 で止まり、ルートの終点に着いたら後半（ボス）へ
   this.AddNextStateList(idiv(LINE_4_1, 2) + 1, 1500);
-  // 共通の区間
-  this.AddS3AtY(ENEMY_STRAIGHT, 700, -500, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
-  this.AddS3AtY(ENEMY_STRAIGHT, -60, -800, 4, RIGHT_MID_SPD, ENEMY_PROPERTY_1);
-  this.AddS3AtY(ENEMY_STRAIGHT, 700, -1100, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
-  // 分岐1：左のレールの上に障害物（撃てば壊せる）、右は横切る敵
-  this.AddS3AtY(ENEMY_STRAIGHT, 180, -1850, 15, -1, ENEMY_PROPERTY_3);
-  this.AddS3AtY(ENEMY_STRAIGHT, 180, -2100, 15, -1, ENEMY_PROPERTY_3);
-  this.AddS3AtY(ENEMY_STRAIGHT, 700, -1900, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
-  this.AddS3AtY(ENEMY_STRAIGHT, 700, -2050, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
-  // 分岐2 左（x -260 付近）：敵の群れとアイテム
-  for (let k = 0; k < 4; k++) this.AddS3AtY(ENEMY_STRAIGHT, -620, -3850 - k * 120, 4, RIGHT_MID_SPD, ENEMY_PROPERTY_1);
-  for (let k = 0; k < 4; k++) this.AddS3AtY(ENEMY_STRAIGHT, 100, -4450 - k * 120, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
-  this.AddS3AtY(ENEMY_BULLET, -360, -5000, 5, TOP_LOW_SPD, ENEMY_PROPERTY_1);
-  this.AddS3AtY(ENEMY_BULLET, -160, -5100, 5, TOP_LOW_SPD, ENEMY_PROPERTY_1);
-  this.AddS3ItemAtY(-160, -4300, ITEM_TYPE_RAND);
-  this.AddS3ItemAtY(-360, -4900, ITEM_TYPE_BOMB_UP);
-  // 分岐2 右（x 900 付近）：レールの上に障害物が並ぶ
-  for (const y of [-3900, -4300, -4700, -5100]) this.AddS3AtY(ENEMY_STRAIGHT, 900, y, 20, -1, ENEMY_PROPERTY_3);
-  this.AddS3AtY(ENEMY_BULLET, 1040, -4500, 5, TOP_LOW_SPD, ENEMY_PROPERTY_1);
-  // 合流後
-  this.AddS3AtY(ENEMY_STRAIGHT, 700, -6100, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
-  this.AddS3AtY(ENEMY_STRAIGHT, -60, -6250, 4, RIGHT_MID_SPD, ENEMY_PROPERTY_1);
+  const E = (x, y, life, type, prop) => this.AddS3AtY(ENEMY_STRAIGHT, x, y, life, type, prop);
+  const OB = (x, y, life = 15) => E(x, y, life, -1, ENEMY_PROPERTY_3);          // 障害物（動かない、撃てば壊せる、下へ弾を撃つ）
+  const FL = (x, y, toLeft = x > 320) => E(x, y, 4, toLeft ? LEFT_MID_SPD : RIGHT_MID_SPD, ENEMY_PROPERTY_1); // 横切る敵（画面の外側から。toLeft＝左へ進む）
+  const SH = (x, y) => this.AddS3AtY(ENEMY_BULLET, x, y, 5, TOP_LOW_SPD, ENEMY_PROPERTY_1); // 弾を撃つ敵
+  const IT = (x, y, t) => this.AddS3ItemAtY(x, y, t);
+  const ROUTE = (bi, sel, f) => { this.m_s3Route = [bi, sel]; f(); this.m_s3Route = null; };
+  // 共通の区間（スタート〜分岐1）
+  FL(700, -500); FL(-60, -800); FL(700, -1100);
+  // 分岐1（狭い）
+  OB(180, -1850); OB(180, -2100); FL(700, -1900); FL(700, -2050);
+  // 分岐1 → 分岐2
+  FL(-60, -2650);
+  // 分岐2（狭い）：右は弾を撃つ敵の下、左は障害物の奥にボム
+  SH(440, -3200); SH(560, -3450); OB(200, -3300); OB(200, -3500); IT(200, -3650, ITEM_TYPE_BOMB_UP);
+  // 分岐2 → 分岐3
+  FL(700, -4100); FL(-60, -4250);
+  // 分岐3（広い）左（x -260 付近）：敵の群れとアイテム
+  ROUTE(2, 0, () => {
+    for (let k = 0; k < 4; k++) FL(-620, -5600 - k * 120, false);
+    for (let k = 0; k < 4; k++) FL(100, -6100 - k * 120, true);
+    SH(-360, -6400); SH(-160, -6500); IT(-160, -5700, ITEM_TYPE_RAND); IT(-360, -6300, ITEM_TYPE_BOMB_UP);
+  });
+  // 分岐3（広い）右（x 900 付近）：レールの上に障害物が並ぶ
+  ROUTE(2, 1, () => { for (const y of [-5300, -5700, -6100, -6500]) OB(900, y, 20); SH(1040, -5900); });
+  // 分岐3 → 分岐4
+  FL(700, -7500); FL(-60, -7650);
+  // 分岐4（狭い）：左は障害物が交互、右は左右から敵の群れ
+  OB(160, -8150); OB(160, -8450); OB(160, -8750);
+  for (let k = 0; k < 3; k++) { FL(720, -8150 - k * 200); FL(-80, -8250 - k * 200); }
+  // 分岐4 → 分岐5
+  FL(700, -9150); FL(-60, -9300);
+  // 分岐5（広い）左（x -260 付近）：障害物と弾を撃つ敵
+  ROUTE(4, 0, () => { for (const y of [-10300, -10750, -11200]) OB(-260, y, 20); SH(-420, -10500); SH(-100, -10900); SH(-420, -11400); });
+  // 分岐5（広い）右（x 900 付近）：敵の群れとアイテム（1UP）
+  ROUTE(4, 1, () => {
+    for (let k = 0; k < 4; k++) FL(1260, -10600 - k * 120, true);
+    for (let k = 0; k < 4; k++) FL(560, -11050 - k * 120, false);
+    SH(800, -11400); IT(1000, -10700, ITEM_TYPE_ONE_UP);
+  });
+  // 合流後（ボスの手前）
+  FL(700, -12500); FL(-60, -12650);
   this.m_s3YList.sort((a, b) => b.trig - a.trig);
   // 後半：ボス（2 本のレール）
   this.AddWorningData(4000);
