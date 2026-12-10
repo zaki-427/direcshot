@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.45</title>
+<title>Direcshot - ディレクショット - v1.1.46</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -35,11 +35,11 @@
   #side.hidden { visibility: hidden; }
   #hudbox { padding: 16px; border: 1px solid #767676; border-radius: 8px; background: #000; }
   #hud { display: block; width: 256px; height: 196px; }
-  /* v1.1.45：デバッグ用の武器の選択欄（リリース時に消す） */
+  /* v1.1.46：デバッグ用の武器の選択欄（リリース時に消す） */
   #dbgbox { display: flex; flex-direction: column; gap: 4px; }
   #dbgbox label { font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
   #dbgweapon { font: inherit; font-size: 16px; line-height: 1.5; min-height: 44px; padding: 4px 8px; color: #1A1A1A; background: #FFFFFF; border: 1px solid #767676; border-radius: 8px; }
-  /* v1.1.45：音量（音：オン の下） */
+  /* v1.1.46：音量（音：オン の下） */
   #sndbox { display: flex; flex-direction: column; gap: 4px; }
   #volbox { display: flex; align-items: center; gap: 8px; }
   #volbox label { flex: none; white-space: nowrap; font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
@@ -99,7 +99,7 @@
   /* 横画面：左に音・ポーズ・タイトルへ・ステータス、右に上からボム・バリア・ショット */
   body.landscape #main { height: 100%; align-items: center; gap: 8px; padding: 0 4px; }
   body.landscape #touchbar { display: none; }
-  /* v1.1.45：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
+  /* v1.1.46：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
   body.landscape #padA { overflow-y: auto; max-height: 100%; justify-content: flex-start !important; }
   body.landscape #padA > :first-child { margin-top: auto; } body.landscape #padA > :last-child { margin-bottom: auto; }
   body.landscape .pad { display: flex; flex-direction: column; justify-content: center; gap: 8px; width: 160px; flex: none; }
@@ -172,11 +172,13 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.45';
+const VERSION = '1.1.46';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 // v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
 const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
 const STAGE2_CHECK = DEBUG && (() => { try { return new URLSearchParams(location.search).get('stage') === '2'; } catch (e) { return false; } })();
+// v1.1.46：Stage3（レール切り替え）の試作。?debug&stage=3 で Stage3 から始める。デバッグ版だけ Stage2 の後に Stage3 へ続ける（通常版は Stage3 の完成後に接続）
+const STAGE3_CHECK = DEBUG && (() => { try { return new URLSearchParams(location.search).get('stage') === '3'; } catch (e) { return false; } })();
 const M_PI = 3.14159265358979;
 const WINDOW_WIDTH = 640, WINDOW_HEIGHT = 480;
 const TRUE = true, FALSE = false;
@@ -540,7 +542,9 @@ Scene.list = [];
 const SE_SELECT = 0, SE_START = 1, SE_BOMB = 2, SE_DEATH_ENEMY = 3, SE_DECIDE = 4, SE_SHOT = 5, SE_BEAM = 6, SE_BLADE = 7, SE_GRAVITY = 8, SE_PHOENIX = 9, SE_SNIPER = 10, SE_CANCEL = 11, SE_TOTAL = 12;
 const BGM_TITLE = 0, BGM_MENU = 1, BGM_RANK = 2, BGM_GAME_PLAY = 3, BGM_GAME_PLAY2 = 4, BGM_GAME_PLAY_BOSS = 5, BGM_WARNING = 6, BGM_STAGE_END = 7, BGM_STOP = 8, BGM_TOTAL = 9;
 const STATE_START = 0, STATE_READY = 1, STATE_GO = 2, STATE_PLAY = 3, STATE_BONUS = 4, STATE_RESULT = 5, STATE_END = 6;
-const LINE_1_1 = 0, LINE_1_2 = 1, LINE_2_1 = 2, LINE_2_2 = 3, LINE_3_1 = 4, LINE_3_2 = 5, LINE_TOTAL = 6;
+const LINE_1_1 = 0, LINE_1_2 = 1, LINE_2_1 = 2, LINE_2_2 = 3, LINE_3_1 = 4, LINE_3_2 = 5, LINE_4_1 = 6, LINE_4_2 = 7, LINE_TOTAL = 8;
+// v1.1.46：最後のステージの後半（このリザルトの後にゲーム終了）。デバッグ版は Stage3、通常版は Stage2
+const LINE_LAST = DEBUG ? LINE_4_2 : LINE_3_2;
 const P_DEATH_NOT = 0, P_DEATH_NOW = 1, P_DEATH_NOT_DAMAGE = 2, P_DEATH_NOT_DAMAGE_END = 120 + 2;
 const BARRIER_ON = 0, BARRIER_FORCE_OFF = 1, BARRIER_OFF = 2;
 const BARRIERGAUGE_MAX = 300, BARRIERGAUGE_DEC_SPEED = 0.7, BARRIER_RECOVERY_SPEED = 1.3 / 3 /* v1.1.31：回復速度を 1/3（原作 1.3） */, BARRIER_NOT_USE_FRAME = 30;
@@ -560,7 +564,7 @@ let g_gameState = STATE_START;
 let g_worldPos = { x: 0, y: 0 };
 let g_stageSpeed = { x: 0, y: 0 };
 let g_score = 0, g_combo = 0;
-let g_comboMax = [0, 0, 0], g_killEnemy = [0, 0, 0], g_scoreStage = [0, 0, 0];
+let g_comboMax = [0, 0, 0, 0], g_killEnemy = [0, 0, 0, 0], g_scoreStage = [0, 0, 0, 0];
 let g_timeRate = 1.0, g_pauseFlag = false, g_bonusFlag = false, g_bonusSpeedFlag = false, g_itemUseFlag = true, g_bonusCount = 0;
 let g_playerSpeed = { x: 0, y: 0 };
 let g_bulletType = 0, g_recoveryNum = 0, g_backUpNum = 0, g_playerDeathState = P_DEATH_NOT;
@@ -1113,15 +1117,15 @@ class PlayScene extends Scene {
   constructor() {
     super();
     g_gameState = STATE_START; g_score = 0; g_combo = 0;
-    g_comboMax = [0, 0, 0]; g_killEnemy = [0, 0, 0]; g_scoreStage = [0, 0, 0];
+    g_comboMax = [0, 0, 0, 0]; g_killEnemy = [0, 0, 0, 0]; g_scoreStage = [0, 0, 0, 0];
     g_barrierState = BARRIER_OFF; g_barrierGauge = BARRIERGAUGE_MAX; g_barrierNUseFrame = 0; g_bombNum = BOMB_INIT_TOTAL;
     g_bulletType = 0; g_timeRate = 1.0; g_pauseFlag = false; g_itemUseFlag = true; g_bonusCount = 0; g_bonusFlag = false; g_bonusSpeedFlag = false;
     g_recoveryNum = 0; g_oneUpFlag = false; g_triggerHappyFlag = false; g_thRemain = 0; g_thPending = false; g_feverGauge = 0; g_backUpNum = PLAYER_NUM + 2; g_playerDeathState = P_DEATH_NOT;
     if (DEBUG && !g_tutorialMode) { g_backUpNum = 30; g_bombNum = 30; } // v1.1.45：デバッグ版は残機・ボム 30 で始める（チュートリアルは除く）
     g_tutorialState = -1; g_tutorialCount = 0; g_tutorialFever = -1; g_tutorialFeverSpawn = -1; g_fadeCount = 255; g_fadeFlag = true; g_cautionTime = -1; g_warningFlag = false;
-    ReadLineStage1(); ReadLineStage2(); ReadLineStage3();
+    ReadLineStage1(); ReadLineStage2(); ReadLineStage3(); stage3Reset(); // v1.1.46：Stage3 のルートは stage3Reset で作る
     for (let i = 0; i < LINE_TOTAL; i++) { g_LinePosListIt[i] = 0; g_lineSpeedListIt[i] = 0; }
-    g_startingLine = { x: 0, y: 0 }; g_startingBonus = { x: 0, y: 0 }; g_lineCount = g_tutorialMode ? LINE_1_1 : (STAGE2_CHECK ? LINE_3_1 : LINE_2_1);
+    g_startingLine = { x: 0, y: 0 }; g_startingBonus = { x: 0, y: 0 }; g_lineCount = g_tutorialMode ? LINE_1_1 : (STAGE3_CHECK ? LINE_4_1 : STAGE2_CHECK ? LINE_3_1 : LINE_2_1);
     const P = PlayScene;
     let t = new SETask(); t.SetExecPriority(P.PRIORITY_SE_E); t.SetRenderPriority(P.PRIORITY_SE_R);
     t = new BGMTask(); t.SetExecPriority(P.PRIORITY_BGM_E); t.SetRenderPriority(P.PRIORITY_BGM_R);
@@ -1306,7 +1310,7 @@ class PlayerTask extends Task {
       } else if (this.m_stState === P.RESULT_OPE) {
         if (nextFlag) {
           // v1.1.27：Stage2（LINE_3_2）のリザルト後だけゲーム終了へ。Stage1 のリザルト後は Stage2 へ続ける（原作は Stage1 の後に終了）
-          if (g_lineCount === LINE_TOTAL - 1) { this.m_endCount = 0; this.m_stState = P.GAME_END_OUT; g_fadeFlag = true; g_fadeCount = 0; }
+          if (g_lineCount === LINE_LAST) { this.m_endCount = 0; this.m_stState = P.GAME_END_OUT; g_fadeFlag = true; g_fadeCount = 0; }
           else this.m_stState++;
         }
       } else if (this.m_stState === P.RESULT_END) {
@@ -1596,6 +1600,7 @@ class PlayerCannon {
       this.m_velocity.y = -0.4; g_playerSpeed = { ...this.m_velocity }; this.m_count = 0; this.m_bonusStep = 5;
     }
     if (this.m_bonusStep === 5 && this.m_count >= 90) { this.m_velocity = { x: 0, y: 0 }; g_playerSpeed = { ...this.m_velocity }; this.m_bonusStep = 100; }
+    stage3RailStep(this); // v1.1.46：Stage3 のボスのレールの横移動（ボーナスの開始時は中央へ戻す）
     if (g_bonusFlag) {
       g_playerSpeed = { ...this.m_velocity };
       this.m_position.x += this.m_velocity.x * g_timeRate; this.m_position.y += this.m_velocity.y * g_timeRate;
@@ -1605,7 +1610,7 @@ class PlayerCannon {
     }
     if (g_gameState === STATE_END) {
       ItemTask.AllDelete();
-      if (g_lineCount !== LINE_TOTAL - 1) {
+      if (g_lineCount !== LINE_LAST) {
         BGMTask.PlayBGM(BGM_GAME_PLAY);
         g_gameState = STATE_START; g_scoreStage[idiv(g_lineCount, 2)] = g_score; g_combo = 0; g_lineCount++;
         if (g_lineCount === LINE_2_1 && g_bombNum < BOMB_INIT_TOTAL) g_bombNum = BOMB_INIT_TOTAL; // v1.1.42：チュートリアルの後、Stage1 はボム 3 つで始める（ボーナスで取り逃した分）
@@ -1628,14 +1633,14 @@ class PlayerCannon {
     if (lineAtEnd(g_lineCount)) return;
     const lp = linePos(g_lineCount);
     if ((this.m_velocity.y > 0.0 && this.m_position.y > lp.y) || (this.m_velocity.y < 0.0 && this.m_position.y < lp.y)) {
-      this.m_position.x = lp.x; this.m_position.y = lp.y;
+      this.m_position.x = lp.x + stage3RailOff(); this.m_position.y = lp.y; // v1.1.46：Stage3 のボスのレールの横のずれを保つ
       g_LinePosListIt[g_lineCount]++;
       if (g_gameState === STATE_GO) g_gameState = STATE_PLAY;
       if (lineAtEnd(g_lineCount)) { this.m_speed = 0.0; this.m_angleForward = -M_PI / 2; return; }
       g_lineSpeedListIt[g_lineCount]++;
       this.m_speed = lineSpeed(g_lineCount);
       const np = linePos(g_lineCount);
-      this.m_angleForward = atan2(np.y - this.m_position.y, np.x - this.m_position.x);
+      this.m_angleForward = atan2(np.y - this.m_position.y, np.x + stage3RailOff() - this.m_position.x);
     }
   }
   PutItems() {
@@ -2339,7 +2344,7 @@ const ENEMY_PROPERTY_1 = 0, ENEMY_PROPERTY_2 = 1, ENEMY_PROPERTY_3 = 2, ENEMY_PR
 let g_bEnemyDeath = false;
 // v1.1.20：ボム（ガチャのボムも）は Stage1・Stage2 のボス（Enemy9・Enemy12、分裂した体も）には効かない。
 // ボス以外の敵は原作どおり消し、敵の弾もすべて消す。
-function bombTargets() { return Enemy.GetEnemyList().filter(e => !(e instanceof Enemy9 || e instanceof Enemy12)); }
+function bombTargets() { return Enemy.GetEnemyList().filter(e => !(e instanceof Enemy9 || e instanceof Enemy12 || e instanceof Enemy14)); } // v1.1.46：Stage3 の仮ボス（Enemy14）も対象外
 function bombClear() {
   for (const e of bombTargets()) e.destroy();
   Enemy.m_executeEnemyList = Enemy.m_executeEnemyList.filter(e => !e._deleted);
@@ -2476,7 +2481,7 @@ function enemyStdRender(e, res, normalTex, e1Style) {
 // 進入方向は初速の逆向き（初速がなければ最も近い画面端）。ボス（Enemy9・Enemy12）は瞬間移動で現れるため対象外。
 const ENTER_MARGIN = 56, ENTER_MIN_SPEED = 4.0;
 function enemyEnterFromOutside(e) {
-  if (!e || e instanceof Enemy9 || e instanceof Enemy12) return;
+  if (!e || e instanceof Enemy9 || e instanceof Enemy12 || e instanceof Enemy14) return;
   const M = ENTER_MARGIN, sx = e.m_position.x - g_worldPos.x, sy = e.m_position.y - g_worldPos.y;
   if (!(sx > -M && sx < WINDOW_WIDTH + M && sy > -M && sy < WINDOW_HEIGHT + M)) return;
   const v = e.m_velocity, sp = Math.hypot(v.x, v.y);
@@ -2989,7 +2994,8 @@ const TUTORIAL_STAERT1 = 0, TUTORIAL_STAERT2 = 5 * 60, TUTORIAL_STAERT3 = 10 * 6
 class EnemyManagerTask extends Task {
   constructor() {
     super();
-    this.m_nextTime = [-1, -1, -1];
+    this.m_nextTime = [-1, -1, -1, -1];
+    this.m_s3YList = []; this.m_s3YIt = 0; // v1.1.46：Stage3 の位置で出す敵・アイテム
     this.m_enemyDatalist = []; this.m_bonusZoneDatalist = []; this.m_worldSpeedDatalist = []; this.m_itemDatalist = [];
     // 原作（TOGO版）はチュートリアル（ReadStageData1）を飛ばして Stage1（ReadStageData2）から始まる並び。
     // ブラウザー版のチュートリアルでは ReadStageData1 → Stage1 の順に読み込む。
@@ -2998,9 +3004,12 @@ class EnemyManagerTask extends Task {
     // Stage2 の敵には、どの始め方でも＜！＞を自動で出す（v1.1.13）。
     g_autoCautions = [];
     const read3 = () => { const n0 = this.m_enemyDatalist.length; this.ReadStageData3(); for (let k = n0; k < this.m_enemyDatalist.length; k++) if (this.m_enemyDatalist[k].number >= 0) this.m_enemyDatalist[k]._autoCaution = true; };
-    if (STAGE2_CHECK && !g_tutorialMode) read3(); // v1.1.11 チェック用：Stage2 から始める
-    else if (g_tutorialMode) { this.ReadStageData1(); this.AddNextStageData(); this.ReadStageData2(); this.AddNextStageData(); read3(); }
-    else { this.ReadStageData2(); this.AddNextStageData(); read3(); }
+    // v1.1.46：デバッグ版だけ Stage2 の後に Stage3（ReadStageData4）を続ける
+    const read4 = () => { if (DEBUG) { this.AddNextStageData(); this.ReadStageData4(); } };
+    if (STAGE3_CHECK && !g_tutorialMode) this.ReadStageData4(); // v1.1.46 チェック用：Stage3 から始める
+    else if (STAGE2_CHECK && !g_tutorialMode) { read3(); read4(); } // v1.1.11 チェック用：Stage2 から始める
+    else if (g_tutorialMode) { this.ReadStageData1(); this.AddNextStageData(); this.ReadStageData2(); this.AddNextStageData(); read3(); read4(); }
+    else { this.ReadStageData2(); this.AddNextStageData(); read3(); read4(); }
     this.m_pattern = 0; this.m_startedCount = GetNowCount(); this.m_nowCount = 0; EnemyManagerTask.m_elapsedCount = 0; EnemyManagerTask.m_clearCount = 0; this.m_pauseCount = 0;
     this.m_bonusCount = -1; this.m_bonusStop = 0;
     this.m_enemyDataIt = 0; this.m_bonusZoneDataIt = 0; this.m_worldSpeedDataIt = 0; this.m_itemDataIt = 0;
@@ -3054,6 +3063,7 @@ class EnemyManagerTask extends Task {
           case M.MIDDLE_BOSS2: this.m_enemy = new Enemy11(post.x, post.y, d.life, d.type, d.enemyProperty); break;
           case M.BOSS2: this.m_enemy = new Enemy12(post.x, post.y, d.life, d.type, d.enemyProperty); break;
           case M.ENEMY_CIRCLE_TUTORIAL: this.m_enemy = new Enemy13(post.x, post.y, d.life, d.type, d.enemyProperty); break;
+          case M.BOSS3: this.m_enemy = new Enemy14(post.x, post.y, d.life, d.type, d.enemyProperty); break; // v1.1.46：Stage3 の仮ボス
         }
         if (d.number >= 0) { enemyEnterFromOutside(this.m_enemy); if (d._cautionFx) { for (const fx of d._cautionFx) fx.m_link.enemy = this.m_enemy; if (this.m_enemy) this.m_enemy._cautionFx = d._cautionFx; d._cautionFx = null; } }
         if (d._brk) { d._brk = false; break; }
@@ -3071,6 +3081,7 @@ class EnemyManagerTask extends Task {
         this.m_worldSpeedDataIt++;
       } else break;
     }
+    stage3Exec(this); // v1.1.46：Stage3 の位置で出す敵・アイテム、分岐とボスのレールのポインタ
     const IL = this.m_itemDatalist;
     while (this.m_itemDataIt < IL.length) {
       const it = IL[this.m_itemDataIt];
@@ -3085,10 +3096,10 @@ class EnemyManagerTask extends Task {
       if (g_fadeCount < 0) { g_fadeCount = 0; g_fadeFlag = false; this.m_fadeInFlag = false; }
     }
     if (g_gameState === STATE_READY) { this.m_execSpeedFlagX = false; this.m_execSpeedFlagY = false; }
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       if (this.m_nextTime[i] < M.m_elapsedCount && this.m_nextTime[i] > 0 && idiv(g_lineCount, 2) === i && g_gameState === STATE_PLAY) {
         M.m_elapsedCount = this.m_nextTime[i];
-        if (Enemy.GetEnemyTotal() === 0) {
+        if (Enemy.GetEnemyTotal() === 0 && (g_lineCount !== LINE_4_1 || lineAtEnd(LINE_4_1))) { // v1.1.46：Stage3 は前半のルートの終点に着いてから後半（ボスの 2 本のレール）へ
           g_lineCount++;
           const L = g_LinePosList[g_lineCount], pp = PlayerTask.GetPlayerCannonPos();
           // v1.1.12：Stage2 は前半の最後の区間（横移動）の途中で後半に切り替わることがあり、自機の位置を起点にすると
@@ -3178,7 +3189,7 @@ class EnemyManagerTask extends Task {
 Object.assign(EnemyManagerTask, { m_elapsedCount: 0, m_clearCount: 0, m_scoreParticleList: [],
   CAUTION_DATA: -100, WORNING_DATA: -99, SOUND_DATA: -98, TIME_STOP_DATA: -97, PLAYER_STOP_DATA: -96, TUTORIAL_DATA: -95, FEVER_WAIT_DATA: -94,
   ENEMY_PATTERN1: 0, ENEMY_PATTERN2: 1, ENEMY_PATTERN3: 2, ENEMY_PATTERN4: 3, ENEMY_STRAIGHT: 10, ENEMY_SIN_MOVE: 11, ENEMY_CIRCLE_MOVE: 12, ENEMY_STRAIGHT_CIRCLE: 13,
-  ENEMY_STRAIGHT_STRAIGHT: 14, ENEMY_SHOT: 15, BOSS1: 16, ENEMY_BULLET: 17, MIDDLE_BOSS2: 18, BOSS2: 19, ENEMY_CIRCLE_TUTORIAL: 20,
+  ENEMY_STRAIGHT_STRAIGHT: 14, ENEMY_SHOT: 15, BOSS1: 16, ENEMY_BULLET: 17, MIDDLE_BOSS2: 18, BOSS2: 19, ENEMY_CIRCLE_TUTORIAL: 20, BOSS3: 21,
   SPEED_XA_YA: 0, SPEED_XA_YR: 1, SPEED_XR_YA: 2, SPEED_XR_YR: 3, CHASE_CAM: 4 });
 
 /* ステージデータ（ReadStageData1〜3.cpp / ReadLineStage1〜3.cpp）自動変換 */
@@ -3726,6 +3737,245 @@ function ReadLineStage3() {
 }
 
 /* =========================================================
+   v1.1.46：Stage3（試作）レール切り替え
+   ・道中：分岐の手前にある切り替えポインタを撃つたびに、分岐の向き（左／右）が切り替わる。
+     自機が分岐点を過ぎると切り替えられない。撃ってから S3_POINTER_COOL フレームは反応しない（常に撃っているため）。
+   ・ボス戦：2 本のレールが並走し、隣のレールにポインタが流れてくる。撃つとそのレールへ横に滑らかに移る。
+   ・敵とアイテムの一部は、時刻ではなく位置（画面の上端が届いたとき）で出す（ルートによって通る時刻が違うため）。
+     選ばなかったルートの敵は出さない（画面外で消えてコンボが切れるのを防ぐ）。
+   ========================================================= */
+const S3_POINTER_SIZE = 22, S3_POINTER_COOL = 30, S3_RAIL_GAP = 100, S3_SWITCH_FRAMES = 30, S3_SPLIT_LEN = 150;
+const S3_BOSS_POINTER_INTERVAL = 150, S3_BOSS_POINTER_VY = 1.2;
+let g_s3 = null;
+function stage3Reset() {
+  const P = (x, y, sp) => ({ x, y, sp }), c = (...pts) => ({ c: pts });
+  g_s3 = {
+    pieces: [
+      c(P(320, 700, 2.0), P(320, 500, 3.0), P(320, 0, 4.0), P(320, -1400, 4.0)),
+      // 分岐1（短い：すぐ合流）。初期は左（障害物あり）
+      { p: { x: 410, y: -1480 }, sel: 0, alts: [
+        [P(180, -1650, 4.0), P(180, -2250, 4.0), P(320, -2450, 4.0)],
+        [P(460, -1650, 4.0), P(460, -2250, 4.0), P(320, -2450, 4.0)]] },
+      c(P(320, -3000, 4.0)),
+      // 分岐2（長い：画面の外まで離れる別ルート）。左＝敵とアイテムが多い、右＝障害物が並ぶ
+      { p: { x: 410, y: -3080 }, sel: 0, alts: [
+        [P(120, -3250, 4.0), P(-260, -3600, 4.0), P(-260, -5300, 4.0), P(120, -5700, 4.0), P(320, -5900, 4.0)],
+        [P(520, -3250, 4.0), P(900, -3600, 4.0), P(900, -5300, 4.0), P(520, -5700, 4.0), P(320, -5900, 4.0)]] },
+      c(P(320, -6600, 4.0)),
+    ],
+    branches: [], pointers: [], rail: { off: 0, target: 0, spd: 0 }, split: null, ptrCount: 0
+  };
+  stage3Flatten();
+  // ボス区間（後半）：最初の点は前半の終点に平行移動される（EnemyManagerTask の m_nextTime の処理）
+  AddLine(LINE_4_2, 320, -6600, 1.0); AddLine(LINE_4_2, 320, -66600, 1.0);
+}
+// 分岐の選択に合わせて前半のルート（LINE_4_1）を作り直す。分岐点より前の点は変わらないので、自機の進み具合（添字）はそのまま使える
+function stage3Flatten() {
+  const pts = [], sps = []; g_s3.branches = [];
+  for (const pc of g_s3.pieces) {
+    if (pc.c) { for (const q of pc.c) { pts.push({ x: q.x, y: q.y }); sps.push(q.sp); } continue; }
+    pc.jIdx = pts.length - 1; pc.cool = pc.cool || 0; pc.flash = pc.flash || 0; g_s3.branches.push(pc);
+    for (const q of pc.alts[pc.sel]) { pts.push({ x: q.x, y: q.y }); sps.push(q.sp); }
+  }
+  g_LinePosList[LINE_4_1] = pts; g_lineSpeedList[LINE_4_1] = sps;
+}
+// 分岐がまだ切り替えられるか（自機が分岐点に着く前）
+function stage3BranchActive(pc) { return g_lineCount === LINE_4_1 && g_LinePosListIt[LINE_4_1] <= pc.jIdx; }
+function stage3PtrObj(x, y) { return { m_pos: { x, y }, GetPosition() { return { x, y }; }, GetSize() { return S3_POINTER_SIZE; } }; }
+function stage3OnScreen(x, y, m) { const sx = x - g_worldPos.x, sy = y - g_worldPos.y; return sx > -m && sx < WINDOW_WIDTH + m && sy > -m && sy < WINDOW_HEIGHT + m; }
+function stage3RailOff() { return g_s3 && g_lineCount === LINE_4_2 ? g_s3.rail.off : 0; }
+function stage3RailX(side) { return g_s3.split.x + side * S3_RAIL_GAP; } // side：-1＝左、1＝右（ワールド座標）
+function stage3PlayerSide() { return g_s3 && g_s3.rail.target < 0 ? -1 : 1; }
+// 自機の横移動（PlayerCannon.UpdatePos から毎フレーム）
+function stage3RailStep(c) {
+  if (!g_s3 || g_lineCount !== LINE_4_2 || GetPauseFlag()) return;
+  const r = g_s3.rail;
+  if (g_bonusFlag) { r.off = r.target = 0; g_s3.pointers = []; return; } // ボーナスの開始時に自機は中央へ置き直される（フェード中）ので、ずれだけ消す
+  if (r.off === r.target) return;
+  const d = r.target - r.off, st = r.spd * GetTimeRate(), mv = Math.abs(d) <= st ? d : Math.sign(d) * st;
+  r.off += mv; c.m_position.x += mv;
+}
+function stage3Switch() {
+  const r = g_s3.rail; r.target = -r.target; r.spd = S3_RAIL_GAP * 2 / S3_SWITCH_FRAMES; g_s3.pointers = []; g_s3.ptrCount = 0;
+  SETask.PlaySE(SE_SELECT);
+}
+// 隣のレールの画面の上からポインタを流す。now＝true は画面の中（ボスが攻撃を予告したとき、ポインタが無ければすぐ出す）
+function stage3SpawnPointer(now) {
+  if (!g_s3 || !g_s3.split || g_s3.pointers.length || g_bonusFlag) return;
+  const r = g_s3.rail; if (r.off !== r.target || r.target === 0) return;
+  g_s3.pointers.push({ x: stage3RailX(-stage3PlayerSide()), y: g_worldPos.y + (now ? 60 : -30), flash: 0 });
+  g_s3.ptrCount = 0;
+}
+function stage3Exec(mgr) {
+  if (!g_s3 || idiv(g_lineCount, 2) !== 3 || GetPauseFlag()) return;
+  const tr = GetTimeRate();
+  for (const pc of g_s3.branches) { if (pc.cool > 0) pc.cool -= tr; if (pc.flash > 0) pc.flash--; }
+  // 位置で出す敵・アイテム
+  if (g_lineCount === LINE_4_1 && (g_gameState === STATE_GO || g_gameState === STATE_PLAY)) {
+    const YL = mgr.m_s3YList, M = EnemyManagerTask;
+    while (mgr.m_s3YIt < YL.length && g_worldPos.y <= YL[mgr.m_s3YIt].trig) {
+      const d = YL[mgr.m_s3YIt++], sx = d.x - g_worldPos.x;
+      if (sx < -300 || sx > WINDOW_WIDTH + 300) continue; // 選ばなかったルート
+      if (d.item != null) { ItemTask.MakeItem(d.x, d.y, d.item, false); continue; }
+      switch (d.number) {
+        case M.ENEMY_STRAIGHT: new Enemy1(d.x, d.y, d.life, d.type, d.prop); break;
+        case M.ENEMY_BULLET: new Enemy10(d.x, d.y, d.life, d.type, d.prop); break;
+      }
+    }
+  }
+  // ボスの 2 本のレール
+  if (g_lineCount === LINE_4_2 && (g_bonusFlag || g_bonusSpeedFlag)) g_s3.pointers = []; // ボスを倒した後はポインタを出さない
+  else if (g_lineCount === LINE_4_2) {
+    if (!g_s3.split) {
+      const L0 = g_LinePosList[LINE_4_2][0];
+      g_s3.split = { x: L0.x, y: L0.y }; g_s3.rail.target = -S3_RAIL_GAP; g_s3.rail.spd = S3_RAIL_GAP / S3_SPLIT_LEN; // 分かれ目から左のレールへ
+    }
+    if (g_gameState === STATE_PLAY && ++g_s3.ptrCount >= S3_BOSS_POINTER_INTERVAL) stage3SpawnPointer(false);
+    for (const p of g_s3.pointers) { p.y += S3_BOSS_POINTER_VY * tr; if (p.flash > 0) p.flash--; }
+    g_s3.pointers = g_s3.pointers.filter(p => p.y - g_worldPos.y < WINDOW_HEIGHT + 40);
+  }
+}
+function stage3CollisionPointers(pbl) {
+  if (!g_s3 || idiv(g_lineCount, 2) !== 3 || g_bonusFlag) return;
+  for (const pc of g_s3.branches) {
+    if (!stage3BranchActive(pc) || pc.cool > 0 || !stage3OnScreen(pc.p.x, pc.p.y, 0)) continue;
+    const it = stage3PtrObj(pc.p.x, pc.p.y);
+    for (const b of pbl().slice()) if (!b._deleted && b.CollisionItem(it)) {
+      pc.sel ^= 1; pc.cool = S3_POINTER_COOL; pc.flash = 12; stage3Flatten(); SETask.PlaySE(SE_SELECT); break;
+    }
+  }
+  for (const p of g_s3.pointers) {
+    if (!stage3OnScreen(p.x, p.y, 0)) continue;
+    const it = stage3PtrObj(p.x, p.y);
+    for (const b of pbl().slice()) if (!b._deleted && b.CollisionItem(it)) { stage3Switch(); return; }
+  }
+}
+// ポインタの絵（仮）：紺の角丸の札に水色の枠と矢印。dir＝矢印の向き（ラジアン、0＝右）。active＝false は暗く
+function stage3DrawPointer(sx, sy, dir, active, flash) {
+  const t = performance.now() / 1000, s = S3_POINTER_SIZE;
+  ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = active ? 1 : 0.35;
+  if (active) { ctx.strokeStyle = 'rgba(80,220,255,' + (0.5 + 0.4 * Math.sin(t * 6)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, s + 6 + 3 * Math.sin(t * 6), 0, Math.PI * 2); ctx.stroke(); }
+  const r = 6; ctx.beginPath();
+  ctx.moveTo(-s + r, -s); ctx.lineTo(s - r, -s); ctx.quadraticCurveTo(s, -s, s, -s + r); ctx.lineTo(s, s - r); ctx.quadraticCurveTo(s, s, s - r, s);
+  ctx.lineTo(-s + r, s); ctx.quadraticCurveTo(-s, s, -s, s - r); ctx.lineTo(-s, -s + r); ctx.quadraticCurveTo(-s, -s, -s + r, -s); ctx.closePath();
+  ctx.fillStyle = flash > 0 ? '#ffffff' : '#10204a'; ctx.fill(); ctx.strokeStyle = '#50dcff'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.rotate(dir); ctx.fillStyle = flash > 0 ? '#10204a' : '#ffe040';
+  ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(0, -12); ctx.lineTo(0, -5); ctx.lineTo(-13, -5); ctx.lineTo(-13, 5); ctx.lineTo(0, 5); ctx.lineTo(0, 12); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function stage3RenderRails() {
+  if (!g_s3) return;
+  const wx = g_worldPos.x, wy = g_worldPos.y;
+  // 道中：選ばれていない側を暗く描き、分岐点の前ならポインタを描く（選ばれている側は通常のラインの描画で黄色）
+  if (g_lineCount === LINE_4_1) {
+    for (const pc of g_s3.branches) {
+      const J = g_LinePosList[LINE_4_1][pc.jIdx], alt = pc.alts[pc.sel ^ 1];
+      SetDrawBlendMode(DX_BLENDMODE_ALPHA, 110);
+      let a = J; for (const q of alt) { DrawLine(a.x - wx, a.y - wy, q.x - wx, q.y - wy, 0xFFFF00, LINE_SIZE); a = q; }
+      SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+      if (stage3BranchActive(pc)) stage3DrawPointer(pc.p.x - wx, pc.p.y - wy, pc.sel ? -M_PI / 4 : -M_PI * 3 / 4, pc.cool <= 0, pc.flash);
+    }
+  }
+  // ボス：分かれ目から 2 本のレール
+  if (g_lineCount === LINE_4_2 && g_s3.split) {
+    const S = g_s3.split, top = wy - 20, side = stage3PlayerSide();
+    SetDrawBlendMode(DX_BLENDMODE_ALPHA, 230);
+    for (const sd of [-1, 1]) {
+      const x = stage3RailX(sd), y1 = S.y - S3_SPLIT_LEN;
+      DrawLine(S.x - wx, S.y - wy, x - wx, y1 - wy, 0xFFFF00, LINE_SIZE);
+      DrawLine(x - wx, y1 - wy, x - wx, top - wy, 0xFFFF00, sd === side ? LINE_SIZE + 1 : LINE_SIZE);
+    }
+    SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+    for (const p of g_s3.pointers) stage3DrawPointer(p.x - wx, p.y - wy, p.x < stage3RailX(0) ? M_PI : 0, true, p.flash); // 矢印は移る先（ポインタのあるレール）の向き
+  }
+}
+
+// Stage3 の仮ボス（攻撃の形を試すためのもの。絵は Stage1 のボスに色を付けて流用）
+// 自機のいるレールの真上に移って予告（赤い帯）→ そのレールに弾を連射 → 中央に戻って自機狙いの 3 方向弾 を繰り返す
+class Enemy14 extends Enemy {
+  constructor(posX, posY, life, type, prop) {
+    super(); this.m_position.x = posX; this.m_position.y = posY; this.m_life = life; this.m_size = 48; this.m_enemyType = type; this.m_enemyProperty = prop;
+    this.m_collisionFlagPlayer = false; this.m_step = 0; this.m_count = 0;
+    this.m_sx = posX - g_worldPos.x; this.m_sy = posY - g_worldPos.y; this.m_fromX = this.m_sx; this.m_tx = this.m_sx; this.m_side = 0; this.m_shots = 0;
+  }
+  railSX(side) { return g_s3 && g_s3.split ? stage3RailX(side) - g_worldPos.x : 320 + side * S3_RAIL_GAP; }
+  Exec() {
+    if (enemyDeathStep(this)) return;
+    const tr = GetTimeRate(); this.m_count += tr;
+    const move = (to, n) => { const k = Math.min(1, this.m_count / n); this.m_sx = this.m_fromX + (to - this.m_fromX) * (1 - (1 - k) * (1 - k)); return k >= 1; };
+    switch (this.m_step) {
+      case 0: this.m_sy += 2.5 * tr; if (this.m_sy >= 90) { this.m_sy = 90; this.next(1); } break;             // 登場
+      case 1: if (this.m_count <= tr) { this.m_side = stage3PlayerSide(); } if (move(this.railSX(this.m_side), 40)) { this.next(2); stage3SpawnPointer(true); } break; // 自機のレールの上へ
+      case 2: this.m_sx = this.railSX(this.m_side); if (this.m_count >= 70) { this.next(3); this.m_shots = 0; } break; // 予告
+      case 3:
+        this.m_sx = this.railSX(this.m_side);
+        if (this.m_count >= 4) { this.m_count = 0; new EnemyBulletNormal({ x: this.m_position.x, y: this.m_position.y + 40 }, M_PI, 0); if (++this.m_shots >= 18) this.next(4); }
+        break;
+      case 4: if (move(320, 30)) { this.next(5); this.m_shots = 0; } break;                                 // 中央へ
+      case 5:
+        if (this.m_count >= 30) {
+          this.m_count = 0; const pp = PlayerTask.GetPlayerCannonPos(), a = atan2(pp.y - this.m_position.y, pp.x - this.m_position.x) - ANGLE_RIGHT;
+          for (const da of [-0.25, 0, 0.25]) new EnemyBulletNormal(this.m_position, a + da, 1);
+          if (++this.m_shots >= 3) this.next(1);
+        }
+        break;
+    }
+    this.m_position.x = g_worldPos.x + this.m_sx; this.m_position.y = g_worldPos.y + this.m_sy;
+  }
+  next(s) { this.m_step = s; this.m_count = 0; this.m_fromX = this.m_sx; }
+  Render(res) {
+    if (this.m_deathCount !== -1) { enemyDrawDeath(this, res); return; }
+    if (this.m_step === 2 || this.m_step === 3) { // 予告の赤い帯（攻撃するレール）
+      const x = this.railSX(this.m_side), a = this.m_step === 2 ? (Math.floor(this.m_count / 6) % 2 ? 60 : 120) : 90;
+      SetDrawBlendMode(DX_BLENDMODE_ALPHA, a); DrawBox(x - 26, this.m_sy + 30, x + 26, WINDOW_HEIGHT, 0xff2020, true); SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+    }
+    if (this.m_damageAnime % DAMAGE_ANIME_MARGIN_COUNT < DAMAGE_ANIME_MARGIN_COUNT / 2 && this.m_damageAnime !== -1) SetDrawBright(255, 0, 0); else SetDrawBright(255, 170, 90);
+    DrawRotaGraph2(I(this.m_sx), I(this.m_sy), 64, 64, 1.0, 0.0, res.GetBossTexture(10), true, false); // 目のある絵（boss_anime の 11 枚目）
+    SetDrawBright(255, 255, 255);
+  }
+}
+
+// Stage3（試作）の敵・ルート以外のデータ。分岐の区間の敵は位置で出す（AddS3AtY）
+EnemyManagerTask.prototype.AddS3AtY = function (number, x, y, life, type, prop) { this.m_s3YList.push({ trig: y + 140, number, x, y, life, type, prop }); };
+EnemyManagerTask.prototype.AddS3ItemAtY = function (x, y, item) { this.m_s3YList.push({ trig: y + 140, x, y, item }); };
+EnemyManagerTask.prototype.ReadStageData4 = function () {
+  const { ENEMY_STRAIGHT, ENEMY_BULLET, BOSS3, SPEED_XR_YR } = EnemyManagerTask;
+  this.AddLoopSoundData(0, BGM_GAME_PLAY2); // 仮（Stage2 の曲）
+  this.AddWorldSpeedDataList(0, SPEED_XR_YR, 0.0, 0.0); // 画面は自機に合わせて縦横にスクロール（長い分岐で画面の外まで離れるため）
+  // 前半：時刻は 1500 で止まり、ルートの終点に着いたら後半（ボス）へ
+  this.AddNextStateList(idiv(LINE_4_1, 2) + 1, 1500);
+  // 共通の区間
+  this.AddS3AtY(ENEMY_STRAIGHT, 700, -500, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
+  this.AddS3AtY(ENEMY_STRAIGHT, -60, -800, 4, RIGHT_MID_SPD, ENEMY_PROPERTY_1);
+  this.AddS3AtY(ENEMY_STRAIGHT, 700, -1100, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
+  // 分岐1：左のレールの上に障害物（撃てば壊せる）、右は横切る敵
+  this.AddS3AtY(ENEMY_STRAIGHT, 180, -1850, 15, -1, ENEMY_PROPERTY_3);
+  this.AddS3AtY(ENEMY_STRAIGHT, 180, -2100, 15, -1, ENEMY_PROPERTY_3);
+  this.AddS3AtY(ENEMY_STRAIGHT, 700, -1900, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
+  this.AddS3AtY(ENEMY_STRAIGHT, 700, -2050, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
+  // 分岐2 左（x -260 付近）：敵の群れとアイテム
+  for (let k = 0; k < 4; k++) this.AddS3AtY(ENEMY_STRAIGHT, -620, -3850 - k * 120, 4, RIGHT_MID_SPD, ENEMY_PROPERTY_1);
+  for (let k = 0; k < 4; k++) this.AddS3AtY(ENEMY_STRAIGHT, 100, -4450 - k * 120, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
+  this.AddS3AtY(ENEMY_BULLET, -360, -5000, 5, TOP_LOW_SPD, ENEMY_PROPERTY_1);
+  this.AddS3AtY(ENEMY_BULLET, -160, -5100, 5, TOP_LOW_SPD, ENEMY_PROPERTY_1);
+  this.AddS3ItemAtY(-160, -4300, ITEM_TYPE_RAND);
+  this.AddS3ItemAtY(-360, -4900, ITEM_TYPE_BOMB_UP);
+  // 分岐2 右（x 900 付近）：レールの上に障害物が並ぶ
+  for (const y of [-3900, -4300, -4700, -5100]) this.AddS3AtY(ENEMY_STRAIGHT, 900, y, 20, -1, ENEMY_PROPERTY_3);
+  this.AddS3AtY(ENEMY_BULLET, 1040, -4500, 5, TOP_LOW_SPD, ENEMY_PROPERTY_1);
+  // 合流後
+  this.AddS3AtY(ENEMY_STRAIGHT, 700, -6100, 4, LEFT_MID_SPD, ENEMY_PROPERTY_1);
+  this.AddS3AtY(ENEMY_STRAIGHT, -60, -6250, 4, RIGHT_MID_SPD, ENEMY_PROPERTY_1);
+  this.m_s3YList.sort((a, b) => b.trig - a.trig);
+  // 後半：ボス（2 本のレール）
+  this.AddWorningData(4000);
+  this.AddLoopSoundData(4500, BGM_WARNING);
+  this.AddEnemyDataListRelPos(8000, BOSS3, 320, -120, 500, -1, ENEMY_PROPERTY_1);
+  this.AddLoopSoundData(8000, BGM_GAME_PLAY_BOSS);
+  this.AddBonusZoneDataList(8000);
+};
+
+/* =========================================================
    StageTask.cpp 移植（背景・ライン・壁）
    ========================================================= */
 const BACK_GROUND_TEX_HEIGHT = 480, BACK_GROUND_TEX_WIDTH = 640, LINE_SIZE = 2, LINE_SIZE_BONUS = 4;
@@ -3758,10 +4008,12 @@ class StageTask extends Task {
     if (!(g_bonusFlag || g_gameState === STATE_RESULT || g_gameState === STATE_END)) {
       if (g_lineCount % 2 === 0) DrawLine(first.x - wx, first.y + 840.0 - wy, first.x - wx, first.y - wy, 0xFFFF00, LINE_SIZE);
       for (let i = idiv(g_lineCount, 2) * 2; i < g_lineCount + 1; i++) {
+        if (i === LINE_4_2) continue; // v1.1.46：Stage3 後半は 2 本のレールを stage3RenderRails で描く
         const L = g_LinePosList[i];
         for (let k = 0; k + 1 < L.length; k++) DrawLine(L[k].x - wx, L[k].y - wy, L[k + 1].x - wx, L[k + 1].y - wy, GetColor(255, 255, 0), LINE_SIZE);
       }
     }
+    if (idiv(g_lineCount, 2) === 3 && !(g_bonusFlag || g_gameState === STATE_RESULT || g_gameState === STATE_END)) stage3RenderRails(); // v1.1.46
     if (g_gameState === STATE_START || g_gameState === STATE_BONUS || g_gameState === STATE_RESULT) DrawLine(320, 0, 320, 480, 0xFFFF00, LINE_SIZE);
     if (g_gameState === STATE_BONUS || g_gameState === STATE_RESULT) {
       const s = this.m_startingBonusPos;
@@ -3798,12 +4050,12 @@ class StageTask extends Task {
     SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
     const wallX = first.x - 320.0 - wx, wallY = first.y + 150.0 - wy, bpX = first.x - 56.0 - wx;
     if (g_gameState === STATE_START || (g_lineCount === 0 && g_tutorialState < Resource.TUTORIAL_HELP3)) {
-      DrawGraph(wallX, wallY, res.GetWallTex(idiv(g_lineCount, 2)), true); DrawGraph(bpX, wallY, res.GetWallTex(Resource.WALL_BREAK), true);
+      DrawGraph(wallX, wallY, res.GetWallTex(Math.min(idiv(g_lineCount, 2), Resource.WALL_STAGE_3) /* v1.1.46：Stage3 の帯は新しく描くまで Stage2 のものを仮に使う */), true); DrawGraph(bpX, wallY, res.GetWallTex(Resource.WALL_BREAK), true);
     } else if (g_gameState === STATE_READY) {
-      DrawGraph(wallX, wallY, res.GetWallTex(idiv(g_lineCount, 2)), true); DrawGraph(bpX, wallY, res.GetWallTex(Resource.WALL_BREAK), true);
+      DrawGraph(wallX, wallY, res.GetWallTex(Math.min(idiv(g_lineCount, 2), Resource.WALL_STAGE_3) /* v1.1.46：Stage3 の帯は新しく描くまで Stage2 のものを仮に使う */), true); DrawGraph(bpX, wallY, res.GetWallTex(Resource.WALL_BREAK), true);
       SetDrawBlendMode(DX_BLENDMODE_ALPHA, this.m_stageBAlpha); DrawGraph(bpX, wallY, res.GetWallTex(Resource.WALL_BREAK_DARK), true); SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
     } else if (g_gameState === STATE_GO) {
-      DrawGraph(wallX, wallY, res.GetWallTex(idiv(g_lineCount, 2)), true);
+      DrawGraph(wallX, wallY, res.GetWallTex(Math.min(idiv(g_lineCount, 2), Resource.WALL_STAGE_3) /* v1.1.46：Stage3 の帯は新しく描くまで Stage2 のものを仮に使う */), true);
     }
   }
 }
@@ -3856,6 +4108,7 @@ class CollisionTask extends Task {
       }
       if (it.m_shotFlag) { for (const b of pbl().slice()) if (!b._deleted && b.CollisionItem(it)) { it.GetItem(); itemList[i] = null; break; } }
     }
+    stage3CollisionPointers(pbl); // v1.1.46：Stage3 のレール切り替えポインタ
     if (g_gameState === STATE_READY) {
       const first = g_LinePosList[idiv(g_lineCount, 2) * 2][0], wallX = first.x - 320.0, wallY = first.y + 150.0;
       for (const b of pbl().slice()) {
@@ -4728,7 +4981,7 @@ let g_pInput = null, g_pResource = null;
 
   /* ---- 起動 ---- */
   let started = false;
-  document.getElementById('ver').textContent = 'v' + VERSION + (DEBUG ? '（デバッグ版）' : '') + (STAGE2_CHECK ? '（Stage2 チェック）' : '');
+  document.getElementById('ver').textContent = 'v' + VERSION + (DEBUG ? '（デバッグ版）' : '') + (STAGE2_CHECK ? '（Stage2 チェック）' : '') + (STAGE3_CHECK ? '（Stage3 試作）' : '');
   fit();
   if (isTouch()) document.getElementById('startbtn').textContent = 'タップして開始';
   g_pRankingManeger = new RankingManeger();
