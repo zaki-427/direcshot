@@ -13,6 +13,7 @@ STEP = """([n, sel, bossHit, shots])=>{
     if (g_s3 && g_lineCount===LINE_4_1) g_s3.branches.forEach((pc,bi)=>{
       if (stage3BranchActive(pc) && stage3OnScreen(pc.p.x,pc.p.y,0) && pc.sel !== +sel[bi] && pc.cool<=0) { new PlayerBulletNormal({x:pc.p.x,y:pc.p.y}, 0, 0, 1); L.ev.push(['shotBranch', window.__fr, bi]); }
     });
+    if (bossHit && g_s3 && g_s3.zone && g_s3.zone.active && g_s3.zone.ptr && window.__fr % 50 === 0) { const p=g_s3.zone.ptr; new PlayerBulletNormal({x:p.x,y:p.y},0,0,1); L.ev.push(['shotZone', window.__fr, g_s3.zone.ring]); } // v1.1.53：中ボスの円のポインタ
     if (bossHit && g_s3 && g_s3.pointers.length) { const boss = Enemy.GetEnemyList().find(e=>e instanceof Enemy14);
       if (boss && boss.m_step===2 && boss.m_count>30) { const p=g_s3.pointers[0]; new PlayerBulletNormal({x:p.x,y:p.y},0,0,1); L.ev.push(['shotBoss', window.__fr, p.y-g_worldPos.y]); } }
     const pp0 = PlayerTask.GetPlayerCannonPos();
