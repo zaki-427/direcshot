@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.47';
+const VERSION = '1.1.48';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 // v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
 const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
@@ -3726,12 +3726,13 @@ function stage3RenderRails() {
 }
 
 // Stage3 の仮ボス（攻撃の形を試すためのもの。v1.1.47：絵は素材パック v6 の SN-4 スナイパー・ダイヤ）
-// 自機のいるレールの真上に移って予告（赤い帯）→ そのレールに弾を連射 → 中央に戻って自機狙いの 3 方向弾 を繰り返す
+// 自機のいるレールの真上に移って予告（赤い帯）→ そのレールに弾を連射 → 中央に戻って自機狙いの 3 方向弾（v1.1.48：体力が半分以下のときだけ）を繰り返す
 class Enemy14 extends Enemy {
   constructor(posX, posY, life, type, prop) {
     super(); this.m_position.x = posX; this.m_position.y = posY; this.m_life = life; this.m_size = 48; this.m_enemyType = type; this.m_enemyProperty = prop;
     this.m_collisionFlagPlayer = false; this.m_step = 0; this.m_count = 0;
     this.m_sx = posX - g_worldPos.x; this.m_sy = posY - g_worldPos.y; this.m_fromX = this.m_sx; this.m_tx = this.m_sx; this.m_side = 0; this.m_shots = 0;
+    this.m_maxLife = life; // v1.1.48：3 方向弾は体力が半分以下になってから
   }
   railSX(side) { return g_s3 && g_s3.split ? stage3RailX(side) - g_worldPos.x : 320 + side * S3_RAIL_GAP; }
   Exec() {
@@ -3746,7 +3747,7 @@ class Enemy14 extends Enemy {
         this.m_sx = this.railSX(this.m_side);
         if (this.m_count >= 4) { this.m_count = 0; new EnemyBulletNormal({ x: this.m_position.x, y: this.m_position.y + 40 }, M_PI, 0); if (++this.m_shots >= 18) this.next(4); }
         break;
-      case 4: if (move(320, 30)) { this.next(5); this.m_shots = 0; } break;                                 // 中央へ
+      case 4: if (move(320, 30)) { this.next(this.m_life <= this.m_maxLife / 2 ? 5 : 1); this.m_shots = 0; } break; // 中央へ。v1.1.48：体力が半分より多いうちは 3 方向弾を撃たずに次の予告へ
       case 5:
         if (this.m_count >= 30) {
           this.m_count = 0; const pp = PlayerTask.GetPlayerCannonPos(), a = atan2(pp.y - this.m_position.y, pp.x - this.m_position.x) - ANGLE_RIGHT;

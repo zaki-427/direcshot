@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.47</title>
+<title>Direcshot - ディレクショット - v1.1.48</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -35,11 +35,11 @@
   #side.hidden { visibility: hidden; }
   #hudbox { padding: 16px; border: 1px solid #767676; border-radius: 8px; background: #000; }
   #hud { display: block; width: 256px; height: 196px; }
-  /* v1.1.47：デバッグ用の武器の選択欄（リリース時に消す） */
+  /* v1.1.48：デバッグ用の武器の選択欄（リリース時に消す） */
   #dbgbox { display: flex; flex-direction: column; gap: 4px; }
   #dbgbox label { font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
   #dbgweapon { font: inherit; font-size: 16px; line-height: 1.5; min-height: 44px; padding: 4px 8px; color: #1A1A1A; background: #FFFFFF; border: 1px solid #767676; border-radius: 8px; }
-  /* v1.1.47：音量（音：オン の下） */
+  /* v1.1.48：音量（音：オン の下） */
   #sndbox { display: flex; flex-direction: column; gap: 4px; }
   #volbox { display: flex; align-items: center; gap: 8px; }
   #volbox label { flex: none; white-space: nowrap; font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
@@ -99,7 +99,7 @@
   /* 横画面：左に音・ポーズ・タイトルへ・ステータス、右に上からボム・バリア・ショット */
   body.landscape #main { height: 100%; align-items: center; gap: 8px; padding: 0 4px; }
   body.landscape #touchbar { display: none; }
-  /* v1.1.47：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
+  /* v1.1.48：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
   body.landscape #padA { overflow-y: auto; max-height: 100%; justify-content: flex-start !important; }
   body.landscape #padA > :first-child { margin-top: auto; } body.landscape #padA > :last-child { margin-bottom: auto; }
   body.landscape .pad { display: flex; flex-direction: column; justify-content: center; gap: 8px; width: 160px; flex: none; }
@@ -172,7 +172,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.47';
+const VERSION = '1.1.48';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 // v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
 const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
@@ -3893,12 +3893,13 @@ function stage3RenderRails() {
 }
 
 // Stage3 の仮ボス（攻撃の形を試すためのもの。v1.1.47：絵は素材パック v6 の SN-4 スナイパー・ダイヤ）
-// 自機のいるレールの真上に移って予告（赤い帯）→ そのレールに弾を連射 → 中央に戻って自機狙いの 3 方向弾 を繰り返す
+// 自機のいるレールの真上に移って予告（赤い帯）→ そのレールに弾を連射 → 中央に戻って自機狙いの 3 方向弾（v1.1.48：体力が半分以下のときだけ）を繰り返す
 class Enemy14 extends Enemy {
   constructor(posX, posY, life, type, prop) {
     super(); this.m_position.x = posX; this.m_position.y = posY; this.m_life = life; this.m_size = 48; this.m_enemyType = type; this.m_enemyProperty = prop;
     this.m_collisionFlagPlayer = false; this.m_step = 0; this.m_count = 0;
     this.m_sx = posX - g_worldPos.x; this.m_sy = posY - g_worldPos.y; this.m_fromX = this.m_sx; this.m_tx = this.m_sx; this.m_side = 0; this.m_shots = 0;
+    this.m_maxLife = life; // v1.1.48：3 方向弾は体力が半分以下になってから
   }
   railSX(side) { return g_s3 && g_s3.split ? stage3RailX(side) - g_worldPos.x : 320 + side * S3_RAIL_GAP; }
   Exec() {
@@ -3913,7 +3914,7 @@ class Enemy14 extends Enemy {
         this.m_sx = this.railSX(this.m_side);
         if (this.m_count >= 4) { this.m_count = 0; new EnemyBulletNormal({ x: this.m_position.x, y: this.m_position.y + 40 }, M_PI, 0); if (++this.m_shots >= 18) this.next(4); }
         break;
-      case 4: if (move(320, 30)) { this.next(5); this.m_shots = 0; } break;                                 // 中央へ
+      case 4: if (move(320, 30)) { this.next(this.m_life <= this.m_maxLife / 2 ? 5 : 1); this.m_shots = 0; } break; // 中央へ。v1.1.48：体力が半分より多いうちは 3 方向弾を撃たずに次の予告へ
       case 5:
         if (this.m_count >= 30) {
           this.m_count = 0; const pp = PlayerTask.GetPlayerCannonPos(), a = atan2(pp.y - this.m_position.y, pp.x - this.m_position.x) - ANGLE_RIGHT;
