@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.48</title>
+<title>Direcshot - ディレクショット - v1.1.49</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -35,11 +35,11 @@
   #side.hidden { visibility: hidden; }
   #hudbox { padding: 16px; border: 1px solid #767676; border-radius: 8px; background: #000; }
   #hud { display: block; width: 256px; height: 196px; }
-  /* v1.1.48：デバッグ用の武器の選択欄（リリース時に消す） */
+  /* v1.1.49：デバッグ用の武器の選択欄（リリース時に消す） */
   #dbgbox { display: flex; flex-direction: column; gap: 4px; }
   #dbgbox label { font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
   #dbgweapon { font: inherit; font-size: 16px; line-height: 1.5; min-height: 44px; padding: 4px 8px; color: #1A1A1A; background: #FFFFFF; border: 1px solid #767676; border-radius: 8px; }
-  /* v1.1.48：音量（音：オン の下） */
+  /* v1.1.49：音量（音：オン の下） */
   #sndbox { display: flex; flex-direction: column; gap: 4px; }
   #volbox { display: flex; align-items: center; gap: 8px; }
   #volbox label { flex: none; white-space: nowrap; font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
@@ -99,7 +99,7 @@
   /* 横画面：左に音・ポーズ・タイトルへ・ステータス、右に上からボム・バリア・ショット */
   body.landscape #main { height: 100%; align-items: center; gap: 8px; padding: 0 4px; }
   body.landscape #touchbar { display: none; }
-  /* v1.1.48：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
+  /* v1.1.49：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
   body.landscape #padA { overflow-y: auto; max-height: 100%; justify-content: flex-start !important; }
   body.landscape #padA > :first-child { margin-top: auto; } body.landscape #padA > :last-child { margin-bottom: auto; }
   body.landscape .pad { display: flex; flex-direction: column; justify-content: center; gap: 8px; width: 160px; flex: none; }
@@ -172,7 +172,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.48';
+const VERSION = '1.1.49';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 // v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
 const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
@@ -579,6 +579,7 @@ let g_cautionFlag = false, g_cautionPos = { x: 0, y: 0 }, g_cautionTime = -1;
 let g_warningFlag = false, g_sound = -1;
 let g_optionOperation = OPTION_4_BUTTON, g_optionShowFlag = false;
 let g_barrierState = BARRIER_OFF, g_barrierGauge = BARRIERGAUGE_MAX, g_barrierNUseFrame = 0;
+let g_barrierDeny = false; // v1.1.49：ゲージが 0 になって回復中（BARRIER_FORCE_OFF）にバリアの入力があるとき true（自機の上に×印）
 let g_bombNum = BOMB_INIT_TOTAL;
 let g_tutorialState = -1, g_tutorialCount = 0, g_tutorialBarrier = 0, g_tutorialTimer = 0;
 /* v1.1.38：チュートリアルのミッション3（フィーバーゲージを満タンにする）
@@ -1120,7 +1121,7 @@ class PlayScene extends Scene {
     super();
     g_gameState = STATE_START; g_score = 0; g_combo = 0;
     g_comboMax = [0, 0, 0, 0]; g_killEnemy = [0, 0, 0, 0]; g_scoreStage = [0, 0, 0, 0];
-    g_barrierState = BARRIER_OFF; g_barrierGauge = BARRIERGAUGE_MAX; g_barrierNUseFrame = 0; g_bombNum = BOMB_INIT_TOTAL;
+    g_barrierState = BARRIER_OFF; g_barrierGauge = BARRIERGAUGE_MAX; g_barrierNUseFrame = 0; g_barrierDeny = false; g_bombNum = BOMB_INIT_TOTAL;
     g_bulletType = 0; g_timeRate = 1.0; g_pauseFlag = false; g_itemUseFlag = true; g_bonusCount = 0; g_bonusFlag = false; g_bonusSpeedFlag = false;
     g_recoveryNum = 0; g_oneUpFlag = false; g_triggerHappyFlag = false; g_thRemain = 0; g_thPending = false; g_feverGauge = 0; g_backUpNum = PLAYER_NUM + 2; g_playerDeathState = P_DEATH_NOT;
     if (DEBUG && !g_tutorialMode) { g_backUpNum = 30; g_bombNum = 30; } // v1.1.45：デバッグ版は残機・ボム 30 で始める（チュートリアルは除く）
@@ -1325,6 +1326,7 @@ class PlayerTask extends Task {
       }
     } else if (g_gameState === STATE_START || g_gameState === STATE_BONUS || g_gameState === STATE_RESULT) {
     } else {
+      g_barrierDeny = g_barrierState === BARRIER_FORCE_OFF && (barrierButton === BUTTON_PUSH || inp.GetKeyPushCount(KEY_INPUT_SLASH) > 0); // v1.1.49
       if (g_barrierNUseFrame <= 0) {
         if (barrierButton === BUTTON_PUSH || inp.GetKeyPushCount(KEY_INPUT_SLASH) > 0) {
           g_barrierState = BARRIER_ON; g_barrierGauge -= BARRIERGAUGE_DEC_SPEED;
@@ -1437,7 +1439,7 @@ class PlayerTask extends Task {
         GraphFilterBlt(res.GetBarrierTex(), res.GetTempBarrierTex(), DX_GRAPH_FILTER_HSB, 0, hue, 0, 0);
         DrawRotaGraph2(I(post.x), I(post.y), idiv(res.GetBarrierWidth(), 2) + 1, idiv(res.GetBarrierHeight(), 2), this.m_playerScale, cannon.GetAngle(), res.GetTempBarrierTex(), true, false);
         SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
-      }
+      } else if (g_barrierDeny) drawBarrierDeny(post.x, post.y - 46); // v1.1.49：回復中にバリアを押したら×印
     }
   }
   RankJudge() {
@@ -3738,6 +3740,34 @@ function ReadLineStage3() {
  AddLine(LINE_3_2, 320,-36000,2.0);
 }
 
+
+/* v1.1.49：バリアゲージが 0 になって回復中（BARRIER_FORCE_OFF、満タンまで使えない）の表示
+   ・ゲージのひび：ゲージの枠いっぱいに、決まった形の割れ目（暗い線＋明るい縁）を描く。c＝描画先の 2D コンテキスト
+   ・×印：回復中にバリアの入力があったとき、自機の上に赤い×（黒い縁取り）を点滅させて描く */
+const BARRIER_CRACKS = [
+  [[0.00, 0.30], [0.07, 0.55], [0.12, 0.42], [0.19, 0.80], [0.24, 1.00]],
+  [[0.30, 0.00], [0.34, 0.35], [0.41, 0.25], [0.45, 0.70], [0.52, 0.55], [0.56, 1.00]],
+  [[0.45, 0.70], [0.49, 1.00]],
+  [[0.66, 0.00], [0.70, 0.45], [0.77, 0.30], [0.82, 0.75], [0.88, 0.60], [0.93, 1.00]],
+  [[0.77, 0.30], [0.85, 0.20], [1.00, 0.35]],
+];
+function drawBarrierCrack(c, x, y, w, h) {
+  c.save(); c.lineJoin = 'miter'; c.lineCap = 'butt';
+  const path = pts => { c.beginPath(); pts.forEach(([u, v], i) => (i ? c.lineTo : c.moveTo).call(c, x + u * w, y + v * h)); c.stroke(); };
+  const lw = h >= 12 ? 1.5 : 0.6;
+  c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = lw * 3; BARRIER_CRACKS.forEach(path);
+  c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = lw; BARRIER_CRACKS.forEach(path);
+  c.restore();
+}
+function drawBarrierDeny(sx, sy) {
+  if (Math.floor(performance.now() / 120) % 2) return;
+  const r = 11; ctx.save(); ctx.lineCap = 'round';
+  for (const [col, lw] of [['#000000', 8], ['#ff3030', 4]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+    ctx.moveTo(sx - r, sy - r); ctx.lineTo(sx + r, sy + r); ctx.moveTo(sx + r, sy - r); ctx.lineTo(sx - r, sy + r); ctx.stroke();
+  }
+  ctx.restore();
+}
 /* =========================================================
    v1.1.46：Stage3（試作）レール切り替え
    ・道中：分岐の手前にある切り替えポインタを撃つたびに、分岐の向き（左／右）が切り替わる。
@@ -3893,28 +3923,35 @@ function stage3RenderRails() {
 }
 
 // Stage3 の仮ボス（攻撃の形を試すためのもの。v1.1.47：絵は素材パック v6 の SN-4 スナイパー・ダイヤ）
-// 自機のいるレールの真上に移って予告（赤い帯）→ そのレールに弾を連射 → 中央に戻って自機狙いの 3 方向弾（v1.1.48：体力が半分以下のときだけ）を繰り返す
+// 自機のいるレールの真上に移って予告（赤い帯）→ そのレールに弾を連射 → 中央に戻って自機狙いの 3 方向弾（v1.1.48：体力が半分以下のときだけ）を繰り返す。v1.1.49：2 回に 1 回は連射の後に近づいてとどまる
 class Enemy14 extends Enemy {
   constructor(posX, posY, life, type, prop) {
     super(); this.m_position.x = posX; this.m_position.y = posY; this.m_life = life; this.m_size = 48; this.m_enemyType = type; this.m_enemyProperty = prop;
     this.m_collisionFlagPlayer = false; this.m_step = 0; this.m_count = 0;
     this.m_sx = posX - g_worldPos.x; this.m_sy = posY - g_worldPos.y; this.m_fromX = this.m_sx; this.m_tx = this.m_sx; this.m_side = 0; this.m_shots = 0;
     this.m_maxLife = life; // v1.1.48：3 方向弾は体力が半分以下になってから
+    this.m_cycle = 0; this.m_fromY = this.m_sy; // v1.1.49：2 回に 1 回、連射の後に近づく（射程の短い武器でも届くように）
   }
   railSX(side) { return g_s3 && g_s3.split ? stage3RailX(side) - g_worldPos.x : 320 + side * S3_RAIL_GAP; }
   Exec() {
     if (enemyDeathStep(this)) return;
     const tr = GetTimeRate(); this.m_count += tr;
     const move = (to, n) => { const k = Math.min(1, this.m_count / n); this.m_sx = this.m_fromX + (to - this.m_fromX) * (1 - (1 - k) * (1 - k)); return k >= 1; };
+    const moveY = (to, n) => { const k = Math.min(1, this.m_count / n); this.m_sy = this.m_fromY + (to - this.m_fromY) * (1 - (1 - k) * (1 - k)); return k >= 1; };
+    const after = () => (this.m_life <= this.m_maxLife / 2 ? 5 : 1); // 中央に戻った後：体力が半分以下なら 3 方向弾
     switch (this.m_step) {
       case 0: this.m_sy += 2.5 * tr; if (this.m_sy >= 90) { this.m_sy = 90; this.next(1); } break;             // 登場
-      case 1: if (this.m_count <= tr) { this.m_side = stage3PlayerSide(); } if (move(this.railSX(this.m_side), 40)) { this.next(2); stage3SpawnPointer(true); } break; // 自機のレールの上へ
+      case 1: if (this.m_count <= tr) { this.m_side = stage3PlayerSide(); this.m_cycle++; } if (move(this.railSX(this.m_side), 40)) { this.next(2); stage3SpawnPointer(true); } break; // 自機のレールの上へ
       case 2: this.m_sx = this.railSX(this.m_side); if (this.m_count >= 70) { this.next(3); this.m_shots = 0; } break; // 予告
       case 3:
         this.m_sx = this.railSX(this.m_side);
-        if (this.m_count >= 4) { this.m_count = 0; new EnemyBulletNormal({ x: this.m_position.x, y: this.m_position.y + 40 }, M_PI, 0); if (++this.m_shots >= 18) this.next(4); }
+        if (this.m_count >= 4) { this.m_count = 0; new EnemyBulletNormal({ x: this.m_position.x, y: this.m_position.y + 40 }, M_PI, 0); if (++this.m_shots >= 18) this.next(this.m_cycle % 2 === 0 ? 6 : 4); } // v1.1.49：偶数回目は近づく
         break;
-      case 4: if (move(320, 30)) { this.next(this.m_life <= this.m_maxLife / 2 ? 5 : 1); this.m_shots = 0; } break; // 中央へ。v1.1.48：体力が半分より多いうちは 3 方向弾を撃たずに次の予告へ
+      case 4: if (move(320, 30)) { this.next(after()); this.m_shots = 0; } break; // 中央へ。v1.1.48：体力が半分より多いうちは 3 方向弾を撃たずに次の予告へ
+      // v1.1.49：近づく（2 本のレールの間を画面の y 240 まで降りる。自機との距離は約 200 で、射程 250 の武器でも届く）→ 2.5 秒とどまる → 戻る
+      case 6: { const a = move(320, 60), b = moveY(240, 60); if (a && b) this.next(7); break; }
+      case 7: this.m_sx = 320 + 24 * sin(this.m_count * 0.05); if (this.m_count >= 150) this.next(8); break;
+      case 8: { const a = move(320, 60), b = moveY(90, 60); if (a && b) { this.next(after()); this.m_shots = 0; } break; }
       case 5:
         if (this.m_count >= 30) {
           this.m_count = 0; const pp = PlayerTask.GetPlayerCannonPos(), a = atan2(pp.y - this.m_position.y, pp.x - this.m_position.x) - ANGLE_RIGHT;
@@ -3925,7 +3962,7 @@ class Enemy14 extends Enemy {
     }
     this.m_position.x = g_worldPos.x + this.m_sx; this.m_position.y = g_worldPos.y + this.m_sy;
   }
-  next(s) { this.m_step = s; this.m_count = 0; this.m_fromX = this.m_sx; }
+  next(s) { this.m_step = s; this.m_count = 0; this.m_fromX = this.m_sx; this.m_fromY = this.m_sy; }
   Render(res) {
     if (this.m_deathCount !== -1) { enemyDrawDeath(this, res); return; }
     if (this.m_step === 2 || this.m_step === 3) { // 予告の赤い帯（攻撃するレール）
@@ -3975,7 +4012,7 @@ EnemyManagerTask.prototype.ReadStageData4 = function () {
   // 後半：ボス（2 本のレール）
   this.AddWorningData(4000);
   this.AddLoopSoundData(4500, BGM_WARNING);
-  this.AddEnemyDataListRelPos(8000, BOSS3, 320, -120, 500, -1, ENEMY_PROPERTY_1);
+  this.AddEnemyDataListRelPos(8000, BOSS3, 320, -120, 200, -1, ENEMY_PROPERTY_1); // v1.1.49：体力 500 → 200
   this.AddLoopSoundData(8000, BGM_GAME_PLAY_BOSS);
   this.AddBonusZoneDataList(8000);
 };
@@ -4470,6 +4507,7 @@ class InfomationTask extends Task {
       GraphFilterBlt(res.GetInterfaceTex(R.UI_B_GAUGE_MINI), res.GetInterfaceTex(R.UI_B_GAUGE_MINI_TEMP), DX_GRAPH_FILTER_HSB, 0, hue, 0, 0);
       DrawExtendGraph(I(mx + 3), I(my + 3), I(mx + 3 + UI_BARRIER_MINI_WID * g_barrierGauge / BARRIERGAUGE_MAX), I(my + 3 + UI_BARRIER_MINI_HEI), res.GetInterfaceTex(R.UI_B_GAUGE_MINI_TEMP), false);
       DrawGraph(mx, my, res.GetInterfaceTex(R.UI_FRAME_MIMI), true);
+      if (g_barrierState === BARRIER_FORCE_OFF) drawBarrierCrack(ctx, mx + 3, my + 3, UI_BARRIER_MINI_WID, UI_BARRIER_MINI_HEI); // v1.1.49
     }
     // ブラウザー版：バリアゲージ・残機・ボム・スコア・枠は画面外（18_hud.js）に描く
     if (this.m_warningCount !== -1) {
@@ -4752,6 +4790,7 @@ const HudPanel = (() => {
       if (hue < -180) hue = 360 + hue;
       GraphFilterBlt(res.GetInterfaceTex(R.UI_B_GAUGE), res.GetInterfaceTex(R.UI_B_GAUGE_TEMP), DX_GRAPH_FILTER_HSB, 0, hue, 0, 0);
       DrawExtendGraph(GAUGE_X, GAUGE_Y, I(GAUGE_X + UI_BARRIER_WID * g_barrierGauge / BARRIERGAUGE_MAX), GAUGE_Y + UI_BARRIER_HEI, res.GetInterfaceTex(R.UI_B_GAUGE_TEMP), false);
+      if (g_barrierState === BARRIER_FORCE_OFF) drawBarrierCrack(hctx, GAUGE_X, GAUGE_Y, UI_BARRIER_WID, UI_BARRIER_HEI); // v1.1.49：0 になってから満タンまでひび
       // 残機・ボム（3 以下は原作どおり並べる。v1.1.14：4 以上は原作の「1 個だけ表示」をやめ、アイコン 1 個＋「×数」で表示）
       const countX = (n, x, y, w, tex) => {
         if (n <= 3) { for (let i = n - 1; i >= 0; i--) DrawGraph(x + w * i, y, tex, true); return; }

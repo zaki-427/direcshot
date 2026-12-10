@@ -49,3 +49,7 @@ Direcshot 作業用スクリプト（dev フォルダー）
 ■ ステージ名の画像（v1.1.44〜）
   make_stage_title.py：Wall/stagewall2.png の右の枠に「Bullet Train」を入れる（原作の文字を切り出し、B・e・n は同じ太さで作る）。
     python3 make_stage_title.py ../Resource/Texture/Wall <出力ファイル>
+
+  make_help.py（v1.1.49〜）
+    Help画面の画像（Resource/Texture/Menu/help_scene.png・help_scene_touch.png）に、バリアゲージが 0 になったときの説明を足す。
+    元の画像は dev/help_base/ にあり、そこから書き出すので何度実行しても重ならない。
