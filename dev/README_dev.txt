@@ -53,3 +53,7 @@ Direcshot 作業用スクリプト（dev フォルダー）
   make_help.py（v1.1.49〜）
     Help画面の画像（Resource/Texture/Menu/help_scene.png・help_scene_touch.png）に、バリアゲージが 0 になったときの説明を足す。
     元の画像は dev/help_base/ にあり、そこから書き出すので何度実行しても重ならない。
+
+  sim/sim_duration.py <HTML>（v1.1.52〜）
+    Stage1（?debug）・Stage2（?debug&stage=2）・Stage3（?debug&stage=3）の、開始からボスが出るまでの時間を測る。
+    敵は 60 フレーム・300 フレームで倒す 2 通り。
