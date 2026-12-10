@@ -1,4 +1,4 @@
-Direcshot - ディレクショット - HTML版 v1.1.54
+Direcshot - ディレクショット - HTML版 v1.1.55
 ==================================================
 
 ■ 起動方法
@@ -6,7 +6,7 @@ Direcshot - ディレクショット - HTML版 v1.1.54
     「タップして開始」を押す（縦画面・横画面のどちらでも遊べます）
   ・PC：
     1. zip をすべて展開する（フォルダー構成を変えない）
-    2. direcshot_v1.1.54.html を Microsoft Edge または Google Chrome で開く
+    2. direcshot_v1.1.55.html を Microsoft Edge または Google Chrome で開く
        （公開ページを開いてもかまいません）
     3. 「クリックして開始」を押す
     ※ HTML と Resource フォルダーは必ず同じ場所に置いてください。
@@ -92,8 +92,8 @@ Direcshot - ディレクショット - HTML版 v1.1.54
 
 ■ デバッグ版（v1.1.43〜）
   HTML のアドレスの末尾に ?debug を付けて開くとデバッグ版になります（バージョン表示の後ろに「（デバッグ版）」）。
-    通常版：https://zaki-427.github.io/direcshot/direcshot_v1.1.54.html
-    デバッグ版：https://zaki-427.github.io/direcshot/direcshot_v1.1.54.html?debug
+    通常版：https://zaki-427.github.io/direcshot/direcshot_v1.1.55.html
+    デバッグ版：https://zaki-427.github.io/direcshot/direcshot_v1.1.55.html?debug
   デバッグ版だけで使えるもの：
   ・残機とボムが 30 で始まる（チュートリアルは除く。v1.1.45〜）
   ・武器を選ぶ欄、ゲーム画面左上のステージ内の時刻、?debug&stage=2（Stage2 から始める）
@@ -128,17 +128,16 @@ Direcshot - ディレクショット - HTML版 v1.1.54
   原作に残っていた Stage2 を確認するため、HTML のアドレスの末尾に ?debug&stage=2 を
   付けて開くと、Play が Stage2 から始まります（バージョン表示の後ろに
   「（Stage2 チェック）」と出ます）。
-    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.54.html?debug&stage=2
+    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.55.html?debug&stage=2
   Stage2 のリザルトの後はタイトルへ戻ります。付けずに開いたときは Stage1 から始まります。
 
 ■ Stage3（試作、v1.1.46〜、デバッグ版だけ）
   HTML のアドレスの末尾に ?debug&stage=3 を付けて開くと、Play が Stage3 から始まります。
-    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.54.html?debug&stage=3
+    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.55.html?debug&stage=3
   デバッグ版では Stage2 のリザルトの後も Stage3 へ続きます（通常版は Stage3 の完成後につなぐ予定）。
   ・道中：分岐の手前にある切り替えポインタ（水色の枠の札）を撃つたびに、分岐の向きが切り替わります。
     矢印が進む向き、暗い線が選ばれていない側です。撃ってから約 0.5 秒は反応しません。分岐点を過ぎると消えます。
-    道中は 分岐1（狭い）→ 分岐2（狭い）→ 分岐3（広い）→ 分岐4（狭い）→ 分岐5（広い）→ 中ボス
-    → 分岐6（狭い）→ 分岐7（広い）→ 分岐8（狭い）→ 分岐9（広い）→ ボス（v1.1.53〜）。
+    道中は 分岐A（狭い）→ 分岐B（広い）→ 分岐C（狭い）→ 中ボス → 分岐D（狭い）→ 分岐E（広い）→ ボス（v1.1.55〜）。
     狭い分岐はすぐ合流し、隣のルートが見えます。広い分岐は画面の外まで離れる別ルートです。
   ・中ボス（v1.1.53〜）：画面が止まり、自機は二重の円を回ります（外側＝時計回り、内側＝反時計回り）。
     もう一方の円に出るポインタを撃つと内側と外側を移ります。ピンクの敵（30 体）を全滅させると先へ進みます。
@@ -154,6 +153,7 @@ Direcshot - ディレクショット - HTML版 v1.1.54
   その間はバリアゲージにひびが入り、バリアを押すと自機の上に×印が出ます。Help画面にも説明があります。
 
 ■ 更新履歴
+  v1.1.55：Stage3 の分岐を間引いて道中を約 150 秒に（狭い → 広い → 狭い → 中ボス → 狭い → 広い → ボス）。
   v1.1.54：Stage3 の自機の進む速さを遅く（道中 3 → 2.5、中ボスの円 2.5 → 2）。中ボスの後に画面を元の位置へ戻す。
            中ボスのピンクの敵を、遅く・円の中心へ螺旋状に近づく動きに変更。
   v1.1.53：Stage3 に中ボス（二重の円）と分岐 4 つを追加。狭い分岐のレールの間隔を少し広く。
