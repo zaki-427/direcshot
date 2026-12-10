@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
-<title>Direcshot - ディレクショット - v1.1.53</title>
+<title>Direcshot - ディレクショット - v1.1.54</title>
 <style>
   :root { --primary: #0017C1; --gray-900: #1A1A1A; --gray-700: #4D4D4D; --gray-50: #F2F2F2; }
   * { box-sizing: border-box; }
@@ -35,11 +35,11 @@
   #side.hidden { visibility: hidden; }
   #hudbox { padding: 16px; border: 1px solid #767676; border-radius: 8px; background: #000; }
   #hud { display: block; width: 256px; height: 196px; }
-  /* v1.1.53：デバッグ用の武器の選択欄（リリース時に消す） */
+  /* v1.1.54：デバッグ用の武器の選択欄（リリース時に消す） */
   #dbgbox { display: flex; flex-direction: column; gap: 4px; }
   #dbgbox label { font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
   #dbgweapon { font: inherit; font-size: 16px; line-height: 1.5; min-height: 44px; padding: 4px 8px; color: #1A1A1A; background: #FFFFFF; border: 1px solid #767676; border-radius: 8px; }
-  /* v1.1.53：音量（音：オン の下） */
+  /* v1.1.54：音量（音：オン の下） */
   #sndbox { display: flex; flex-direction: column; gap: 4px; }
   #volbox { display: flex; align-items: center; gap: 8px; }
   #volbox label { flex: none; white-space: nowrap; font-size: 16px; font-weight: 700; line-height: 1.4; color: #E6E6E6; }
@@ -99,7 +99,7 @@
   /* 横画面：左に音・ポーズ・タイトルへ・ステータス、右に上からボム・バリア・ショット */
   body.landscape #main { height: 100%; align-items: center; gap: 8px; padding: 0 4px; }
   body.landscape #touchbar { display: none; }
-  /* v1.1.53：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
+  /* v1.1.54：左右の列が画面より高いときは上が切れないようにスクロールさせる（入るときは中央） */
   body.landscape #padA { overflow-y: auto; max-height: 100%; justify-content: flex-start !important; }
   body.landscape #padA > :first-child { margin-top: auto; } body.landscape #padA > :last-child { margin-bottom: auto; }
   body.landscape .pad { display: flex; flex-direction: column; justify-content: center; gap: 8px; width: 160px; flex: none; }
@@ -172,7 +172,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.53';
+const VERSION = '1.1.54';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 // v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
 const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
@@ -3779,8 +3779,8 @@ function drawBarrierDeny(sx, sy) {
    ========================================================= */
 const S3_POINTER_SIZE = 22, S3_POINTER_COOL = 30, S3_RAIL_GAP = 100, S3_SWITCH_FRAMES = 30, S3_SPLIT_LEN = 150;
 const S3_NARROW_HALF = 110; // v1.1.53：狭い分岐のレールは中央 ±110（v1.1.52 は ±80 で、選ばなかった側のアイテムまで取れた）
-const S3_ZONE_R_OUT = 170, S3_ZONE_R_IN = 90, S3_ZONE_V = 2.5, S3_ZONE_ENEMIES = 30, S3_ZONE_INTERVAL = 50, S3_ZONE_PTR_INTERVAL = 150, S3_ZONE_PTR_LIFE = 300; // v1.1.53：中ボスの円
-const S3_ROUTE_SPEED = 3.0; // v1.1.49 まで 4.0。v1.1.50：自機の進行が速いため遅く
+const S3_ZONE_R_OUT = 170, S3_ZONE_R_IN = 90, S3_ZONE_V = 2.0 /* v1.1.54：2.5 → 2.0 */, S3_ZONE_ENEMIES = 30, S3_ZONE_INTERVAL = 50, S3_ZONE_PTR_INTERVAL = 150, S3_ZONE_PTR_LIFE = 300; // v1.1.53：中ボスの円
+const S3_ROUTE_SPEED = 2.5; // v1.1.49 まで 4.0。v1.1.50：3.0。v1.1.54：2.5（全体を通して速いため）
 const S3_BOSS_POINTER_INTERVAL = 150, S3_BOSS_POINTER_VY = 1.2;
 let g_s3 = null;
 function stage3Reset() {
@@ -3957,10 +3957,14 @@ function stage3RenderRails() {
 function stage3OrbitActive() { const z = g_s3 && g_s3.zone; return !!(z && z.active); }
 function stage3OrbitStep(c) {
   const z = g_s3 && g_s3.zone;
+  if (z && z.recenter && g_lineCount === LINE_4_1 && !GetPauseFlag()) { // v1.1.54：抜けた後、画面を少しずつ上へ戻す（自機が画面の上端近くに残らないように）
+    const d = z.camOff - (c.m_position.y - g_worldPos.y);
+    if (d <= 0.5) z.recenter = false; else g_worldPos.y -= Math.min(d, Math.max(1.5, d * 0.025)) * g_timeRate;
+  }
   if (!z || g_lineCount !== LINE_4_1 || z.done) return false;
   if (!z.active) {
     if (g_LinePosListIt[LINE_4_1] !== z.exitIdx) return false; // 入口に着いた（次の目標が出口になった）ら始める
-    Object.assign(z, { active: true, ring: 0, r: z.rOut, ang: M_PI / 2, t: 0, spawned: 0, clear: false, ptr: null, ptrCount: 0 });
+    Object.assign(z, { active: true, ring: 0, r: z.rOut, ang: M_PI / 2, t: 0, spawned: 0, clear: false, ptr: null, ptrCount: 0, camOff: z.cy + z.rOut - g_worldPos.y });
     c.m_position.x = z.cx; c.m_position.y = z.cy + z.rOut;
   }
   if (GetPauseFlag()) { g_playerSpeed = { x: 0, y: 0 }; return true; }
@@ -3977,7 +3981,7 @@ function stage3OrbitStep(c) {
   // ピンクの敵
   while (z.spawned < S3_ZONE_ENEMIES && z.t >= 60 + z.spawned * S3_ZONE_INTERVAL) {
     const a = z.spawned * 2.39996 - M_PI / 2; // 黄金角で円の周りに散らす
-    new Enemy15(z.cx + 340 * cos(a), z.cy + 340 * sin(a), 9);
+    new Enemy15(z, a, z.spawned % 2 ? -1 : 1, 9); // v1.1.54：中心へ螺旋状に近づく（1 体ごとに回る向きを変える）
     z.spawned++;
   }
   // ポインタ（もう一方の円の、自機の少し先）
@@ -3991,7 +3995,7 @@ function stage3OrbitStep(c) {
   if (z.clear && z.ring === 0 && z.r === z.rOut) {
     const top = -M_PI / 2, k0 = Math.floor((prev - top) / (2 * M_PI)), k1 = Math.floor((z.ang - top) / (2 * M_PI));
     if (k1 > k0) { // 上端を通り過ぎた
-      z.active = false; z.done = true;
+      z.active = false; z.done = true; z.recenter = true;
       c.m_position.x = z.cx; c.m_position.y = z.cy - z.rOut;
       g_LinePosListIt[LINE_4_1] = z.exitIdx + 1; g_lineSpeedListIt[LINE_4_1] = z.exitIdx + 1;
       c.m_speed = lineSpeed(LINE_4_1); const np = linePos(LINE_4_1);
@@ -4013,21 +4017,26 @@ function stage3RenderZone() {
   ctx.restore();
   if (z.active && z.ptr) { const p = z.ptr, a = atan2(p.y - z.cy, p.x - z.cx); stage3DrawPointer(p.x - wx, p.y - wy, z.ring ? a : a + M_PI, true, p.flash); } // 矢印は移る先（内側なら中心へ、外側なら外へ）
 }
-// ピンクの敵（中ボスの円）：出た時の自機の位置（少し先を読む）へ真っすぐ突進する
+// ピンクの敵（中ボスの円）。v1.1.54：円の中心へ螺旋状に近づく。中心まで来たら外へ、外の端（半径 S3_ZONE_E_RMAX）まで行ったらまた中へ（倒すまで残る）
+const S3_ZONE_E_R0 = 340, S3_ZONE_E_RMAX = 350, S3_ZONE_E_RMIN = 15, S3_ZONE_E_VR = 0.8, S3_ZONE_E_VT = 1.4;
 class Enemy15 extends Enemy {
-  constructor(posX, posY, life) {
-    super(); this.m_position.x = posX; this.m_position.y = posY; this.m_life = life; this.m_size = 30;
-    this.m_enemyType = -1; this.m_enemyProperty = ENEMY_PROPERTY_2; this.m_speed = 3.2;
-    const z = g_s3.zone, pp = PlayerTask.GetPlayerCannonPos();
-    const t = Math.hypot(pp.x - posX, pp.y - posY) / this.m_speed, dir = z.ring ? -1 : 1;
-    const a = z.ang + dir * S3_ZONE_V / z.r * t * 0.8, tx = z.cx + z.r * cos(a), ty = z.cy + z.r * sin(a);
-    const ang = atan2(ty - posY, tx - posX);
-    this.m_velocity.x = this.m_speed * cos(ang); this.m_velocity.y = this.m_speed * sin(ang); this.m_angle = ang + ANGLE_RIGHT;
+  constructor(z, a, spin, life) {
+    super(); this.m_life = life; this.m_size = 30; this.m_enemyType = -1; this.m_enemyProperty = ENEMY_PROPERTY_2;
+    this.m_z = z; this.m_r = S3_ZONE_E_R0; this.m_a = a; this.m_spin = spin; this.m_in = -1; this.place();
+  }
+  place() {
+    const z = this.m_z, px = this.m_position.x, py = this.m_position.y;
+    this.m_position.x = z.cx + this.m_r * cos(this.m_a); this.m_position.y = z.cy + this.m_r * sin(this.m_a);
+    this.m_angle = atan2(this.m_position.y - py, this.m_position.x - px) + ANGLE_RIGHT;
   }
   Exec() {
     if (enemyDeathStep(this)) return;
-    this.m_position.x += this.m_velocity.x * GetTimeRate(); this.m_position.y += this.m_velocity.y * GetTimeRate();
-    if (enemyOut(this)) { EndCombo(); this.destroy(); return; }
+    const tr = GetTimeRate();
+    this.m_r += this.m_in * S3_ZONE_E_VR * tr;
+    if (this.m_r <= S3_ZONE_E_RMIN) { this.m_r = S3_ZONE_E_RMIN; this.m_in = 1; }
+    if (this.m_r >= S3_ZONE_E_RMAX) { this.m_r = S3_ZONE_E_RMAX; this.m_in = -1; }
+    this.m_a += this.m_spin * S3_ZONE_E_VT / Math.max(this.m_r, 40) * tr;
+    this.place();
   }
   Render(res) { enemyStdRender(this, res, ENEMY_MIDDLE); }
 }
