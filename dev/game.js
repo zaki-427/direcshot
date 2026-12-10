@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.46';
+const VERSION = '1.1.47';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 // v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
 const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
@@ -530,6 +530,8 @@ class Resource {
     this.m_playerBulletTex = ['Bullet_1', 'Lazer/Lazer01', 'Lazer/Lazer02', 'Lazer/Lazer03', 'Lazer/Lazer04', 'Sniper', 'Sword', 'Zan', 'Sentry', 'Explosion/Explosion01', 'Explosion/Explosion02', 'Explosion/Explosion03', 'Explosion/Explosion04', 'Gravity_circle', 'Gravity_arrow', 'CSpark_mid', 'Phoenix/PNX00', 'Phoenix/PNX01', 'Phoenix/PNX02', 'Phoenix/PNX03', 'Phoenix/PNX04', 'Phoenix/PNX05', 'Phoenix/PNX06', 'Phoenix/PNX07', 'Missile'].map(n => L(T + 'Bullet/' + n + '.png'));
     this.m_newEnemyTex = []; this.m_newEnemyTex[ENEMY_LESSER] = L(T + 'Enemy/Lesser.png'); this.m_newEnemyTex[ENEMY_MIDDLE] = L(T + 'Enemy/Middle.png'); this.m_newEnemyTex[BOSS2] = L(T + 'Enemy/boss02stage.png');
     this.m_newBossTex = []; LoadDivGraph(T + 'Enemy/boss_anime.png', BOSS_TOTAL_ANIME, 4, 4, 128, 128, this.m_newBossTex);
+    // v1.1.47：Stage3 のボス（素材パック v6 の SN-4 スナイパー・ダイヤ）。通常の絵と、チャージ（4 枚）
+    this.m_s3BossTex = L(T + 'Enemy/enemy_sniper_diamond.png'); this.m_s3BossChargeTex = []; LoadDivGraph(T + 'Enemy/enemy_sniper_diamond_charge_4x1_128.png', 4, 4, 1, 128, 128, this.m_s3BossChargeTex);
     this.m_enemyDamageTex = []; LoadDivGraph(T + 'Enemy/Enemy_Damage.png', ENEMY_DAMAGE_TOTAL, 4, 5, 128, 128, this.m_enemyDamageTex);
     this.m_enemyBulletNormalTex = L(T + 'Enemy/enemy_bullet_normal.png');
     this.m_gameOverTex = L(T + 'Info/game_over.png');
@@ -3723,7 +3725,7 @@ function stage3RenderRails() {
   }
 }
 
-// Stage3 の仮ボス（攻撃の形を試すためのもの。絵は Stage1 のボスに色を付けて流用）
+// Stage3 の仮ボス（攻撃の形を試すためのもの。v1.1.47：絵は素材パック v6 の SN-4 スナイパー・ダイヤ）
 // 自機のいるレールの真上に移って予告（赤い帯）→ そのレールに弾を連射 → 中央に戻って自機狙いの 3 方向弾 を繰り返す
 class Enemy14 extends Enemy {
   constructor(posX, posY, life, type, prop) {
@@ -3762,8 +3764,10 @@ class Enemy14 extends Enemy {
       const x = this.railSX(this.m_side), a = this.m_step === 2 ? (Math.floor(this.m_count / 6) % 2 ? 60 : 120) : 90;
       SetDrawBlendMode(DX_BLENDMODE_ALPHA, a); DrawBox(x - 26, this.m_sy + 30, x + 26, WINDOW_HEIGHT, 0xff2020, true); SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
     }
-    if (this.m_damageAnime % DAMAGE_ANIME_MARGIN_COUNT < DAMAGE_ANIME_MARGIN_COUNT / 2 && this.m_damageAnime !== -1) SetDrawBright(255, 0, 0); else SetDrawBright(255, 170, 90);
-    DrawRotaGraph2(I(this.m_sx), I(this.m_sy), 64, 64, 1.0, 0.0, res.GetBossTexture(10), true, false); // 目のある絵（boss_anime の 11 枚目）
+    damageBright(this);
+    // v1.1.47：絵を SN-4 スナイパー・ダイヤに。予告中はチャージの 4 枚を順に、連射中はチャージの最後の絵
+    const tex = this.m_step === 2 ? res.m_s3BossChargeTex[Math.min(3, Math.floor(this.m_count / 18))] : this.m_step === 3 ? res.m_s3BossChargeTex[3] : res.m_s3BossTex;
+    DrawRotaGraph2(I(this.m_sx), I(this.m_sy), 64, 64, 1.0, 0.0, tex, true, false);
     SetDrawBright(255, 255, 255);
   }
 }
