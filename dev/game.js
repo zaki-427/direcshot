@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.44';
+const VERSION = '1.1.45';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 // v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
 const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
@@ -454,6 +454,27 @@ function addFeverGauge(v) {
   g_feverGauge += v;
   while (g_feverGauge >= FEVER_GAUGE_MAX) { g_feverGauge -= FEVER_GAUGE_MAX; startTriggerHappy(); }
 }
+function drawTriggerHappyEffect() {
+  // v1.1.45：背景のすぐ上（敵・弾・＜！＞より下）に描く。ステージの背景の Render から呼ぶ
+  if (g_thRemain <= 0 || !(Scene.list[Scene.list.length - 1] instanceof PlayScene)) return;
+  const tex = g_pResource.m_thTex, ratio = Math.max(0, Math.min(1, g_thRemain / TRIGGER_HAPPY_FRAMES));
+  const top = Math.round(WINDOW_HEIGHT * (1 - ratio));
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.5; ctx.globalCompositeOperation = 'source-over';
+  for (let k = 0; k < 2; k++) {
+    const h = tex[k]; if (!h || !h.img || !h.img.complete || !h.img.naturalWidth) continue;
+    const w = h.img.naturalWidth, th = h.img.naturalHeight, x = k === 0 ? 0 : WINDOW_WIDTH - w;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, top, w, WINDOW_HEIGHT - top); ctx.clip();
+    for (let y = 0; y < WINDOW_HEIGHT; y += th) ctx.drawImage(h.img, x, y);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  const t = (Math.ceil(g_thRemain / 6) / 10).toFixed(1);
+  ctx.font = "700 24px 'Noto Sans Mono', 'Consolas', monospace"; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#000000'; ctx.strokeText(t, WINDOW_WIDTH / 2, 8);
+  ctx.fillStyle = '#FFD600'; ctx.fillText(t, WINDOW_WIDTH / 2, 8);
+  ctx.restore();
+}
+
 function updateTriggerHappy() {
   if (g_thPending && g_gameState === STATE_PLAY) { g_thPending = false; beginTriggerHappy(); }
   if (g_thRemain > 0) {
@@ -929,7 +950,7 @@ class PlayScene extends Scene {
     g_barrierState = BARRIER_OFF; g_barrierGauge = BARRIERGAUGE_MAX; g_barrierNUseFrame = 0; g_bombNum = BOMB_INIT_TOTAL;
     g_bulletType = 0; g_timeRate = 1.0; g_pauseFlag = false; g_itemUseFlag = true; g_bonusCount = 0; g_bonusFlag = false; g_bonusSpeedFlag = false;
     g_recoveryNum = 0; g_oneUpFlag = false; g_triggerHappyFlag = false; g_thRemain = 0; g_thPending = false; g_feverGauge = 0; g_backUpNum = PLAYER_NUM + 2; g_playerDeathState = P_DEATH_NOT;
-    if (STAGE2_CHECK && !g_tutorialMode) { g_backUpNum = 30; g_bombNum = 30; } // v1.1.14：Stage2 チェック用（デバッグ）に残機・ボムを 30
+    if (DEBUG && !g_tutorialMode) { g_backUpNum = 30; g_bombNum = 30; } // v1.1.45：デバッグ版は残機・ボム 30 で始める（チュートリアルは除く）
     g_tutorialState = -1; g_tutorialCount = 0; g_tutorialFever = -1; g_tutorialFeverSpawn = -1; g_fadeCount = 255; g_fadeFlag = true; g_cautionTime = -1; g_warningFlag = false;
     ReadLineStage1(); ReadLineStage2(); ReadLineStage3();
     for (let i = 0; i < LINE_TOTAL; i++) { g_LinePosListIt[i] = 0; g_lineSpeedListIt[i] = 0; }
@@ -3564,6 +3585,7 @@ class StageTask extends Task {
     SetDrawBlendMode(DX_BLENDMODE_ALPHA, 255);
     const bx = WINDOW_WIDTH - (I(this.m_stagePos.x) % BACK_GROUND_TEX_WIDTH), by = WINDOW_HEIGHT - (I(this.m_stagePos.y) % BACK_GROUND_TEX_HEIGHT);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) DrawGraph(bx - BACK_GROUND_TEX_WIDTH * i, by - BACK_GROUND_TEX_HEIGHT * j, res.GetBackGroundTexture(Resource.BACK_STAGE1), true);
+    drawTriggerHappyEffect(); // v1.1.45：トリガーハッピーの帯と残り秒数は背景のすぐ上
     SetDrawBlendMode(DX_BLENDMODE_ALPHA, 230);
     const first = g_LinePosList[idiv(g_lineCount, 2) * 2][0];
     if (!(g_bonusFlag || g_gameState === STATE_RESULT || g_gameState === STATE_END)) {
@@ -4478,26 +4500,9 @@ let g_pInput = null, g_pResource = null;
   let alphaPause = 0, alphaSpeed = 5;
   // v1.1.18：プレイ中は常に、ゲーム画面の左上へステージ内の時刻（敵データの時刻と同じ数値 m_elapsedCount）を表示する
   // v1.1.37：トリガーハッピーの帯（左右、半透明50%、残り時間に合わせて上から短くなる）と残り秒数（上中央）
-  function drawTriggerHappy() {
+  function drawTriggerHappy() { // v1.1.45：BGM の速さだけ。帯と秒数は drawTriggerHappyEffect（背景の上）
     const inPlay = Scene.list[Scene.list.length - 1] instanceof PlayScene;
     setBgmRate(inPlay && g_thRemain > 0 ? TRIGGER_HAPPY_BGM_RATE : 1);
-    if (!inPlay || g_thRemain <= 0) return;
-    const tex = g_pResource.m_thTex, ratio = Math.max(0, Math.min(1, g_thRemain / TRIGGER_HAPPY_FRAMES));
-    const top = Math.round(WINDOW_HEIGHT * (1 - ratio));
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.5; ctx.globalCompositeOperation = 'source-over';
-    for (let k = 0; k < 2; k++) {
-      const h = tex[k]; if (!h || !h.img || !h.img.complete || !h.img.naturalWidth) continue;
-      const w = h.img.naturalWidth, th = h.img.naturalHeight, x = k === 0 ? 0 : WINDOW_WIDTH - w;
-      ctx.save(); ctx.beginPath(); ctx.rect(x, top, w, WINDOW_HEIGHT - top); ctx.clip();
-      for (let y = 0; y < WINDOW_HEIGHT; y += th) ctx.drawImage(h.img, x, y);
-      ctx.restore();
-    }
-    ctx.globalAlpha = 1;
-    const t = (Math.ceil(g_thRemain / 6) / 10).toFixed(1);
-    ctx.font = "700 24px 'Noto Sans Mono', 'Consolas', monospace"; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
-    ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#000000'; ctx.strokeText(t, WINDOW_WIDTH / 2, 8);
-    ctx.fillStyle = '#FFD600'; ctx.fillText(t, WINDOW_WIDTH / 2, 8);
-    ctx.restore();
   }
   function drawStageTime() {
     if (!DEBUG) return; // v1.1.43：デバッグ版だけ
