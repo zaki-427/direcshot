@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.49';
+const VERSION = '1.1.50';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 // v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
 const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
@@ -3610,23 +3610,24 @@ function drawBarrierDeny(sx, sy) {
      選ばなかったルートの敵は出さない（画面外で消えてコンボが切れるのを防ぐ）。
    ========================================================= */
 const S3_POINTER_SIZE = 22, S3_POINTER_COOL = 30, S3_RAIL_GAP = 100, S3_SWITCH_FRAMES = 30, S3_SPLIT_LEN = 150;
+const S3_ROUTE_SPEED = 3.0; // v1.1.49 まで 4.0。v1.1.50：自機の進行が速いため遅く
 const S3_BOSS_POINTER_INTERVAL = 150, S3_BOSS_POINTER_VY = 1.2;
 let g_s3 = null;
 function stage3Reset() {
   const P = (x, y, sp) => ({ x, y, sp }), c = (...pts) => ({ c: pts });
   g_s3 = {
     pieces: [
-      c(P(320, 700, 2.0), P(320, 500, 3.0), P(320, 0, 4.0), P(320, -1400, 4.0)),
+      c(P(320, 700, 2.0), P(320, 500, 3.0), P(320, 0, S3_ROUTE_SPEED), P(320, -1400, S3_ROUTE_SPEED)),
       // 分岐1（短い：すぐ合流）。初期は左（障害物あり）
       { p: { x: 410, y: -1480 }, sel: 0, alts: [
-        [P(180, -1650, 4.0), P(180, -2250, 4.0), P(320, -2450, 4.0)],
-        [P(460, -1650, 4.0), P(460, -2250, 4.0), P(320, -2450, 4.0)]] },
-      c(P(320, -3000, 4.0)),
+        [P(180, -1650, S3_ROUTE_SPEED), P(180, -2250, S3_ROUTE_SPEED), P(320, -2450, S3_ROUTE_SPEED)],
+        [P(460, -1650, S3_ROUTE_SPEED), P(460, -2250, S3_ROUTE_SPEED), P(320, -2450, S3_ROUTE_SPEED)]] },
+      c(P(320, -3000, S3_ROUTE_SPEED)),
       // 分岐2（長い：画面の外まで離れる別ルート）。左＝敵とアイテムが多い、右＝障害物が並ぶ
       { p: { x: 410, y: -3080 }, sel: 0, alts: [
-        [P(120, -3250, 4.0), P(-260, -3600, 4.0), P(-260, -5300, 4.0), P(120, -5700, 4.0), P(320, -5900, 4.0)],
-        [P(520, -3250, 4.0), P(900, -3600, 4.0), P(900, -5300, 4.0), P(520, -5700, 4.0), P(320, -5900, 4.0)]] },
-      c(P(320, -6600, 4.0)),
+        [P(120, -3250, S3_ROUTE_SPEED), P(-260, -3600, S3_ROUTE_SPEED), P(-260, -5300, S3_ROUTE_SPEED), P(120, -5700, S3_ROUTE_SPEED), P(320, -5900, S3_ROUTE_SPEED)],
+        [P(520, -3250, S3_ROUTE_SPEED), P(900, -3600, S3_ROUTE_SPEED), P(900, -5300, S3_ROUTE_SPEED), P(520, -5700, S3_ROUTE_SPEED), P(320, -5900, S3_ROUTE_SPEED)]] },
+      c(P(320, -6600, S3_ROUTE_SPEED)),
     ],
     branches: [], pointers: [], rail: { off: 0, target: 0, spd: 0 }, split: null, ptrCount: 0
   };
