@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.56';
+const VERSION = '1.1.57';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 // v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
 const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
@@ -1839,7 +1839,10 @@ class PlayerBulletSentry extends PlayerBullet {
     return PlayerBullet.BULLET_NOT_HIT;
   }
   CollisionItem(item) { const r = item.GetSize() + this.m_size, x = item.GetPosition().x - g_worldPos.x - this.m_position.x, y = item.GetPosition().y - g_worldPos.y - this.m_position.y; return r * r >= x * x + y * y; }
-  CollisionWall() { return false; }
+  CollisionWall(x, y) { // v1.1.57：球（画面座標）が壁の割れ目に触れたら壊す（球は消さない）
+    const px = this.m_position.x + g_worldPos.x, py = this.m_position.y + g_worldPos.y;
+    return x + 250 - this.m_size < px && px < x + 390 + this.m_size && y - this.m_size < py && py < y + 70 + this.m_size;
+  }
   Render(res) { const n = Resource.BULLET_SENTRY; DrawRotaGraph3(I(this.m_position.x), I(this.m_position.y), idiv(res.GetPlayerBulletWidth(n), 2), idiv(res.GetPlayerBulletHeight(n), 2), 1.0, 1.0, this.m_angle, res.GetPlayerBulletTexture(n), true); }
 }
 const GRAVITY_MAX_SIZE = 1.25;   // v1.1.26：メインの効果範囲（当たり判定 80×この値）と見た目を 1.25 倍（原作 1.0）
@@ -4159,7 +4162,11 @@ class CollisionTask extends Task {
       const first = g_LinePosList[idiv(g_lineCount, 2) * 2][0], wallX = first.x - 320.0, wallY = first.y + 150.0;
       for (const b of pbl().slice()) {
         if (b._deleted) continue;
-        if (wallY + 70.0 > b.GetPosition().y && idiv(b.m_property, 2) !== PlayerBullet.SHOT_TYPE_SENTRY) {
+        // v1.1.57：レーザー（線の弾）は先端の高さで判定（弾の位置は自機のまま）。セントリーの球（画面座標）と、セントリーが撃つ弾も壁を壊せるように（原作はセントリーを除外）
+        let topY = b.GetPosition().y;
+        if (b instanceof PlayerBulletSentry) topY += g_worldPos.y;
+        else if (b.seg) { const [p0, p1] = b.seg(); topY = Math.min(p0.y, p1.y); }
+        if (wallY + 70.0 > topY) {
           if (b.CollisionWall(wallX, wallY)) { if (g_lineCount === 0 && g_tutorialState < Resource.TUTORIAL_HELP3) { } else g_gameState++; break; }
           b.DeleteIt();
         }

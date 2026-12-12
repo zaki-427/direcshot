@@ -1,4 +1,4 @@
-Direcshot - ディレクショット - HTML版 v1.1.56
+Direcshot - ディレクショット - HTML版 v1.1.57
 ==================================================
 
 ■ 起動方法
@@ -6,7 +6,7 @@ Direcshot - ディレクショット - HTML版 v1.1.56
     「タップして開始」を押す（縦画面・横画面のどちらでも遊べます）
   ・PC：
     1. zip をすべて展開する（フォルダー構成を変えない）
-    2. direcshot_v1.1.56.html を Microsoft Edge または Google Chrome で開く
+    2. direcshot_v1.1.57.html を Microsoft Edge または Google Chrome で開く
        （公開ページを開いてもかまいません）
     3. 「クリックして開始」を押す
     ※ HTML と Resource フォルダーは必ず同じ場所に置いてください。
@@ -92,8 +92,8 @@ Direcshot - ディレクショット - HTML版 v1.1.56
 
 ■ デバッグ版（v1.1.43〜）
   HTML のアドレスの末尾に ?debug を付けて開くとデバッグ版になります（バージョン表示の後ろに「（デバッグ版）」）。
-    通常版：https://zaki-427.github.io/direcshot/direcshot_v1.1.56.html
-    デバッグ版：https://zaki-427.github.io/direcshot/direcshot_v1.1.56.html?debug
+    通常版：https://zaki-427.github.io/direcshot/direcshot_v1.1.57.html
+    デバッグ版：https://zaki-427.github.io/direcshot/direcshot_v1.1.57.html?debug
   デバッグ版だけで使えるもの：
   ・残機とボムが 30 で始まる（チュートリアルは除く。v1.1.45〜）
   ・武器を選ぶ欄、ゲーム画面左上のステージ内の時刻、?debug&stage=2（Stage2 から始める）
@@ -128,12 +128,12 @@ Direcshot - ディレクショット - HTML版 v1.1.56
   原作に残っていた Stage2 を確認するため、HTML のアドレスの末尾に ?debug&stage=2 を
   付けて開くと、Play が Stage2 から始まります（バージョン表示の後ろに
   「（Stage2 チェック）」と出ます）。
-    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.56.html?debug&stage=2
+    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.57.html?debug&stage=2
   Stage2 のリザルトの後はタイトルへ戻ります。付けずに開いたときは Stage1 から始まります。
 
 ■ Stage3（試作、v1.1.46〜、デバッグ版だけ）
   HTML のアドレスの末尾に ?debug&stage=3 を付けて開くと、Play が Stage3 から始まります。
-    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.56.html?debug&stage=3
+    例：https://zaki-427.github.io/direcshot/direcshot_v1.1.57.html?debug&stage=3
   デバッグ版では Stage2 のリザルトの後も Stage3 へ続きます（通常版は Stage3 の完成後につなぐ予定）。
   ・道中：分岐の手前にある切り替えポインタ（水色の枠の札）を撃つたびに、分岐の向きが切り替わります。
     矢印が進む向き、暗い線が選ばれていない側です。撃ってから約 0.5 秒は反応しません。分岐点を過ぎると消えます。
@@ -154,6 +154,7 @@ Direcshot - ディレクショット - HTML版 v1.1.56
   その間はバリアゲージにひびが入り、バリアを押すと自機の上に×印が出ます。Help画面にも説明があります。
 
 ■ 更新履歴
+  v1.1.57：ステージ開始時のゲート（壁の割れ目）を、レーザー・スナイパー・セントリーでも壊せるように修正。
   v1.1.56：Stage3 の中ボスを作り直し（二重の円をやめ、紫のラインの分かれ目を撃ってピンクの敵の通り道を変える形に）。
   v1.1.55：Stage3 の分岐を間引いて道中を約 150 秒に（狭い → 広い → 狭い → 中ボス → 狭い → 広い → ボス）。
   v1.1.54：Stage3 の自機の進む速さを遅く（道中 3 → 2.5、中ボスの円 2.5 → 2）。中ボスの後に画面を元の位置へ戻す。
