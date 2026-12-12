@@ -5,7 +5,7 @@
    原作：Direc Shot（2014）C++ / DXライブラリ版のソースを移植
    このファイル：DXライブラリ互換レイヤー（Canvas / HTMLAudio）
    ========================================================= */
-const VERSION = '1.1.55';
+const VERSION = '1.1.56';
 // v1.1.11：チェック用。URL に ?stage=2 を付けて開くと、Play（タイトルの P キーも）が Stage2（原作に残っていた LINE_3_1〜3_2、ReadStageData3）から始まる
 // v1.1.43：デバッグ版は URL に ?debug を付けて開く（例：direcshot_v1.1.43.html?debug）。通常版ではデバッグ用の機能を使えない
 const DEBUG = (() => { try { return new URLSearchParams(location.search).has('debug'); } catch (e) { return false; } })();
@@ -1460,7 +1460,7 @@ class PlayerCannon {
       g_bonusFlag = false;
     }
     if (this.m_lineCount !== g_lineCount) { this.m_speed = lineSpeed(g_lineCount); this.m_lineCount = g_lineCount; }
-    if (stage3OrbitStep(this)) return; // v1.1.53：Stage3 の中ボスの円を回っている間
+    if (stage3OrbitStep(this)) return; // v1.1.53：Stage3 の中ボスの間（v1.1.56：画面の中央で止まる）
     this.m_velocity.x = this.m_speed * cos(this.m_angleForward);
     this.m_velocity.y = this.m_speed * sin(this.m_angleForward);
     const cur = linePos(g_lineCount);
@@ -3612,7 +3612,7 @@ function drawBarrierDeny(sx, sy) {
    ========================================================= */
 const S3_POINTER_SIZE = 22, S3_POINTER_COOL = 30, S3_RAIL_GAP = 100, S3_SWITCH_FRAMES = 30, S3_SPLIT_LEN = 150;
 const S3_NARROW_HALF = 110; // v1.1.53：狭い分岐のレールは中央 ±110（v1.1.52 は ±80 で、選ばなかった側のアイテムまで取れた）
-const S3_ZONE_R_OUT = 170, S3_ZONE_R_IN = 90, S3_ZONE_V = 2.0 /* v1.1.54：2.5 → 2.0 */, S3_ZONE_ENEMIES = 30, S3_ZONE_INTERVAL = 50, S3_ZONE_PTR_INTERVAL = 150, S3_ZONE_PTR_LIFE = 300; // v1.1.53：中ボスの円
+// v1.1.56：中ボスの定数は「中ボス（紫のライン）」の区画（S3_ZONE_*）
 const S3_ROUTE_SPEED = 2.5; // v1.1.49 まで 4.0。v1.1.50：3.0。v1.1.54：2.5（全体を通して速いため）
 const S3_BOSS_POINTER_INTERVAL = 150, S3_BOSS_POINTER_VY = 1.2;
 let g_s3 = null;
@@ -3634,8 +3634,8 @@ function stage3Reset() {
       c(P(320, -6300, V)),
       N(-6300, 0, 700),   // 分岐C（狭い）：左＝障害物、右＝左右から敵の群れ
       c(P(320, -7700, V)),
-      // 中ボス：画面が止まり、自機は二重の円を回る（外側＝時計回り、内側＝反時計回り）。ポインタを撃つと内外を移る。ピンクの敵を全滅させると上へ抜ける
-      { zone: { cx: 320, cy: -8070, rOut: S3_ZONE_R_OUT, rIn: S3_ZONE_R_IN } },
+      // 中ボス（v1.1.56）：画面が止まり、自機は画面の中央で止まる。紫のラインの分かれ目のポインタを撃って、ピンクの敵の通り道を変える
+      { zone: { cx: 320, cy: -8070 } },
       c(P(320, -8700, V)),
       N(-8700, 1),        // 分岐D（狭い）：左＝弾を撃つ敵、右＝障害物の奥に武器
       c(P(320, -10200, V)),
@@ -3653,9 +3653,9 @@ function stage3Flatten() {
   const pts = [], sps = []; g_s3.branches = [];
   for (const pc of g_s3.pieces) {
     if (pc.c) { for (const q of pc.c) { pts.push({ x: q.x, y: q.y }); sps.push(q.sp); } continue; }
-    if (pc.zone) { // v1.1.53：中ボスの円。入口（外側の円の下端）と出口（上端）の 2 点。入口 → 出口の間は円を回る（stage3OrbitStep）
-      const z = pc.zone; z.entryIdx = pts.length; z.exitIdx = pts.length + 1; g_s3.zone = z;
-      pts.push({ x: z.cx, y: z.cy + z.rOut }, { x: z.cx, y: z.cy - z.rOut }); sps.push(S3_ROUTE_SPEED, S3_ROUTE_SPEED); continue;
+    if (pc.zone) { // v1.1.56：中ボス。入口（中心の S3_ZONE_APPROACH 下）と中心の 2 点。入口に着くと画面が止まり、中心で敵の波が終わるまで止まる（stage3OrbitStep）
+      const z = pc.zone; z.entryIdx = pts.length; z.centerIdx = pts.length + 1; g_s3.zone = z;
+      pts.push({ x: z.cx, y: z.cy + S3_ZONE_APPROACH }, { x: z.cx, y: z.cy }); sps.push(S3_ROUTE_SPEED, S3_ROUTE_SPEED); continue;
     }
     pc.jIdx = pts.length - 1; pc.cool = pc.cool || 0; pc.flash = pc.flash || 0; g_s3.branches.push(pc);
     for (const q of pc.alts[pc.sel]) { pts.push({ x: q.x, y: q.y }); sps.push(q.sp); }
@@ -3727,8 +3727,7 @@ function stage3CollisionPointers(pbl) {
       pc.sel ^= 1; pc.cool = S3_POINTER_COOL; pc.flash = 12; stage3Flatten(); SETask.PlaySE(SE_SELECT); break;
     }
   }
-  const z = g_s3.zone; // v1.1.53：中ボスの円のポインタ
-  if (z && z.active && z.ptr) { const it = stage3PtrObj(z.ptr.x, z.ptr.y); for (const b of pbl().slice()) if (!b._deleted && b.CollisionItem(it)) { stage3ZoneSwitch(); break; } }
+  stage3ZoneCollision(pbl); // v1.1.56：中ボスの紫のラインの分かれ目のポインタ
   for (const p of g_s3.pointers) {
     if (!stage3OnScreen(p.x, p.y, 0)) continue;
     const it = stage3PtrObj(p.x, p.y);
@@ -3775,93 +3774,123 @@ function stage3RenderRails() {
   }
 }
 
-/* v1.1.53：Stage3 の中ボス（二重の円）
-   ・自機がルートの入口（外側の円の下端）に着くと、画面が止まり、自機は円を回る（外側＝時計回り、内側＝反時計回り。速さ S3_ZONE_V）。
-   ・もう一方の円の、自機の少し先にポインタが出る（S3_ZONE_PTR_INTERVAL ごと、S3_ZONE_PTR_LIFE で消える）。撃つと内外を移る（30 フレームで半径が変わる）。
-   ・ピンクの敵（Enemy15）を S3_ZONE_ENEMIES 体、円の外（画面の端）から自機へ突進させる。全滅したら外側の円へ戻り、上端（出口）からルートへ戻る。 */
-function stage3OrbitActive() { const z = g_s3 && g_s3.zone; return !!(z && z.active); }
+/* v1.1.56：Stage3 の中ボス（紫のライン）。v1.1.53〜55 の二重の円から作り直し
+   ・自機がルートの入口に着くと画面が止まり、自機は画面の中央（ゾーンの中心）まで進んで止まる。
+   ・敵の通り道（Stage2 と同じ紫のライン）が波ごとに出る。ラインは画面の端から分かれ目まで来て、
+     「自機に当たる道（中央を通る）」と「外れる道」に分かれる。分かれ目のポインタを撃つたびに向きが切り替わる（そのまま残る）。
+   ・波は S3_ZONE_WAVES 個。初期の向きが「当たる道」の波（動かさないと直撃）と「外れる道」の波（動かすと直撃）を交互に。
+   ・ピンクの敵（Enemy15、体力 9）は 1 波 S3_ZONE_PER_WAVE 体。撃って倒せる。道の終わり（画面の外）まで行ったら消える（コンボは切れない）。
+   ・全部の敵が通り過ぎるか倒されたら、自機は上へ進み、画面はもとの高さへ戻る。 */
+const S3_ZONE_APPROACH = 190, S3_ZONE_WAVES = 6, S3_ZONE_PER_WAVE = 5, S3_ZONE_WAVE_GAP = 300, S3_ZONE_E_GAP = 40, S3_ZONE_E_V = 1.6, S3_ZONE_PREVIEW = 90;
+// ラインの形（自機＝ゾーンの中心 (0,0) からの相対座標）。in＝入ってくる道（最後の点が分かれ目）、hit＝中央を通る道、miss＝外れる道、hitFirst＝初期の向きが当たる道か
+const S3_ZONE_LINES = [
+  { in: [[0, -300], [0, -170]], hit: [[0, 0], [0, 300]], miss: [[240, -120], [400, -120]], hitFirst: true },
+  { in: [[-380, -120], [-170, -120]], hit: [[0, 0], [170, 120], [380, 270]], miss: [[-170, -300]], hitFirst: false },
+  { in: [[380, 0], [180, 0]], hit: [[0, 0], [-380, 0]], miss: [[180, 300]], hitFirst: true },
+  { in: [[-220, 300], [-220, 100]], hit: [[0, 0], [220, -100], [380, -175]], miss: [[-380, 100]], hitFirst: false },
+  { in: [[380, -220], [170, -150]], hit: [[0, 0], [-170, 150], [-380, 300]], miss: [[170, -300]], hitFirst: true },
+  { in: [[0, 300], [0, 170]], hit: [[0, 0], [0, -300]], miss: [[240, 170], [400, 170]], hitFirst: false },
+];
+function stage3ZoneActive() { const z = g_s3 && g_s3.zone; return !!(z && z.phase && z.phase !== 'done'); }
+function stage3ZoneLine(z, k) { return z.lines[k]; }
+function stage3ZoneWorld(z, p) { return { x: z.cx + p[0], y: z.cy + p[1] }; }
+// 自機の移動（PlayerCannon.UpdatePos から、通常の移動の前）。ゾーンの間は true を返す
 function stage3OrbitStep(c) {
   const z = g_s3 && g_s3.zone;
-  if (z && z.recenter && g_lineCount === LINE_4_1 && !GetPauseFlag()) { // v1.1.54：抜けた後、画面を少しずつ上へ戻す（自機が画面の上端近くに残らないように）
+  if (z && z.recenter && g_lineCount === LINE_4_1 && !GetPauseFlag()) { // v1.1.54：抜けた後、画面を少しずつ上へ戻す
     const d = z.camOff - (c.m_position.y - g_worldPos.y);
     if (d <= 0.5) z.recenter = false; else g_worldPos.y -= Math.min(d, Math.max(1.5, d * 0.025)) * g_timeRate;
   }
-  if (!z || g_lineCount !== LINE_4_1 || z.done) return false;
-  if (!z.active) {
-    if (g_LinePosListIt[LINE_4_1] !== z.exitIdx) return false; // 入口に着いた（次の目標が出口になった）ら始める
-    Object.assign(z, { active: true, ring: 0, r: z.rOut, ang: M_PI / 2, t: 0, spawned: 0, clear: false, ptr: null, ptrCount: 0, camOff: z.cy + z.rOut - g_worldPos.y });
-    c.m_position.x = z.cx; c.m_position.y = z.cy + z.rOut;
+  if (!z || g_lineCount !== LINE_4_1 || z.phase === 'done') return false;
+  if (!z.phase) {
+    if (g_LinePosListIt[LINE_4_1] !== z.centerIdx) return false; // 入口に着いた（次の目標が中心になった）ら始める
+    z.phase = 'approach'; z.camOff = c.m_position.y - g_worldPos.y; z.t = 0;
+    z.lines = S3_ZONE_LINES.map((d, k) => ({ d, k, sel: 0, cool: 0, flash: 0, spawned: 0, start: 60 + k * S3_ZONE_WAVE_GAP }));
+    // sel：0＝初期の向き、1＝切り替えた向き。当たる道かどうかは stage3ZoneHits で判断
   }
-  if (GetPauseFlag()) { g_playerSpeed = { x: 0, y: 0 }; return true; }
+  g_playerSpeed = { x: 0, y: 0 }; c.m_velocity = { x: 0, y: 0 };
+  if (GetPauseFlag()) return true;
   const tr = g_timeRate;
-  // 半径（内外の移動）と角度
-  const tgt = z.ring ? z.rIn : z.rOut, dr = (z.rOut - z.rIn) / 30 * tr;
-  z.r = Math.abs(tgt - z.r) <= dr ? tgt : z.r + Math.sign(tgt - z.r) * dr;
-  const dir = z.ring ? -1 : 1, prev = z.ang;
-  z.ang += dir * S3_ZONE_V / z.r * tr;
-  c.m_position.x = z.cx + z.r * cos(z.ang); c.m_position.y = z.cy + z.r * sin(z.ang);
-  c.m_angleForward = z.ang + dir * M_PI / 2; c.m_velocity = { x: 0, y: 0 }; g_playerSpeed = { x: 0, y: 0 };
+  if (z.phase === 'approach') { // 画面は止めたまま、自機だけ中心へ
+    c.m_angleForward = -M_PI / 2; c.m_position.y -= S3_ROUTE_SPEED * tr;
+    if (c.m_position.y <= z.cy) { c.m_position.x = z.cx; c.m_position.y = z.cy; z.phase = 'play'; }
+    return true;
+  }
   if (g_gameState !== STATE_PLAY) return true;
   z.t += tr;
-  // ピンクの敵
-  while (z.spawned < S3_ZONE_ENEMIES && z.t >= 60 + z.spawned * S3_ZONE_INTERVAL) {
-    const a = z.spawned * 2.39996 - M_PI / 2; // 黄金角で円の周りに散らす
-    new Enemy15(z, a, z.spawned % 2 ? -1 : 1, 9); // v1.1.54：中心へ螺旋状に近づく（1 体ごとに回る向きを変える）
-    z.spawned++;
+  let total = 0;
+  for (const L of z.lines) {
+    if (L.cool > 0) L.cool -= tr; if (L.flash > 0) L.flash--;
+    while (L.spawned < S3_ZONE_PER_WAVE && z.t >= L.start + L.spawned * S3_ZONE_E_GAP) { new Enemy15(z, L, 9); L.spawned++; }
+    total += L.spawned;
   }
-  // ポインタ（もう一方の円の、自機の少し先）
-  if (z.ptr) { z.ptr.life -= tr; if (z.ptr.flash > 0) z.ptr.flash--; if (z.ptr.life <= 0) z.ptr = null; }
-  if (!z.clear && !z.ptr && z.r === tgt && (z.ptrCount += tr) >= S3_ZONE_PTR_INTERVAL) {
-    const rr = z.ring ? z.rOut : z.rIn, aa = z.ang + dir * 1.1;
-    z.ptr = { x: z.cx + rr * cos(aa), y: z.cy + rr * sin(aa), life: S3_ZONE_PTR_LIFE, flash: 0 }; z.ptrCount = 0;
-  }
-  // 全滅したら外側へ戻り、上端で抜ける
-  if (!z.clear && z.spawned >= S3_ZONE_ENEMIES && Enemy.GetEnemyTotal() === 0) { z.clear = true; z.ptr = null; if (z.ring) { z.ring = 0; } }
-  if (z.clear && z.ring === 0 && z.r === z.rOut) {
-    const top = -M_PI / 2, k0 = Math.floor((prev - top) / (2 * M_PI)), k1 = Math.floor((z.ang - top) / (2 * M_PI));
-    if (k1 > k0) { // 上端を通り過ぎた
-      z.active = false; z.done = true; z.recenter = true;
-      c.m_position.x = z.cx; c.m_position.y = z.cy - z.rOut;
-      g_LinePosListIt[LINE_4_1] = z.exitIdx + 1; g_lineSpeedListIt[LINE_4_1] = z.exitIdx + 1;
-      c.m_speed = lineSpeed(LINE_4_1); const np = linePos(LINE_4_1);
-      c.m_angleForward = atan2(np.y - c.m_position.y, np.x - c.m_position.x);
-    }
+  if (total >= S3_ZONE_WAVES * S3_ZONE_PER_WAVE && Enemy.GetEnemyTotal() === 0) { // 全部通り過ぎるか倒された
+    z.phase = 'done'; z.recenter = true;
+    g_LinePosListIt[LINE_4_1] = z.centerIdx + 1; g_lineSpeedListIt[LINE_4_1] = z.centerIdx + 1;
+    c.m_speed = lineSpeed(LINE_4_1); const np = linePos(LINE_4_1);
+    c.m_angleForward = atan2(np.y - c.m_position.y, np.x - c.m_position.x);
+    return false;
   }
   return true;
 }
-function stage3ZoneSwitch() { const z = g_s3.zone; z.ring ^= 1; z.ptr = null; z.ptrCount = 0; SETask.PlaySE(SE_SELECT); }
-function stage3RenderZone() {
-  const z = g_s3 && g_s3.zone; if (!z || g_lineCount !== LINE_4_1) return;
-  const wx = g_worldPos.x, wy = g_worldPos.y, sx = z.cx - wx, sy = z.cy - wy;
-  if (sy - z.rOut > WINDOW_HEIGHT + 20 || sy + z.rOut < -20) return;
-  ctx.save(); ctx.strokeStyle = '#ffff00';
-  for (const [r, on] of [[z.rOut, !z.active || z.ring === 0], [z.rIn, z.active && z.ring === 1]]) {
-    ctx.globalAlpha = z.done ? 0.35 : (on ? 1 : 0.6); ctx.lineWidth = on ? LINE_SIZE + 1 : LINE_SIZE;
-    ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.stroke();
-  }
-  ctx.restore();
-  if (z.active && z.ptr) { const p = z.ptr, a = atan2(p.y - z.cy, p.x - z.cx); stage3DrawPointer(p.x - wx, p.y - wy, z.ring ? a : a + M_PI, true, p.flash); } // 矢印は移る先（内側なら中心へ、外側なら外へ）
+function stage3ZoneHits(L) { return (L.sel === 0) === L.d.hitFirst; } // いまの向きが自機に当たる道か
+// ラインを見せる期間：最初の敵の S3_ZONE_PREVIEW 前から、その波の敵がいなくなるまで
+function stage3ZoneLineVisible(z, L) {
+  if (z.t < L.start - S3_ZONE_PREVIEW) return false;
+  if (L.spawned < S3_ZONE_PER_WAVE) return true;
+  return Enemy.GetEnemyList().some(e => e instanceof Enemy15 && e.m_line === L && e.m_deathCount === -1);
 }
-// ピンクの敵（中ボスの円）。v1.1.54：円の中心へ螺旋状に近づく。中心まで来たら外へ、外の端（半径 S3_ZONE_E_RMAX）まで行ったらまた中へ（倒すまで残る）
-const S3_ZONE_E_R0 = 340, S3_ZONE_E_RMAX = 350, S3_ZONE_E_RMIN = 15, S3_ZONE_E_VR = 0.8, S3_ZONE_E_VT = 1.4;
-class Enemy15 extends Enemy {
-  constructor(z, a, spin, life) {
-    super(); this.m_life = life; this.m_size = 30; this.m_enemyType = -1; this.m_enemyProperty = ENEMY_PROPERTY_2;
-    this.m_z = z; this.m_r = S3_ZONE_E_R0; this.m_a = a; this.m_spin = spin; this.m_in = -1; this.place();
+// ポインタの位置：分かれ目から中心と反対側へ 44
+function stage3ZonePtrPos(z, L) {
+  const j = L.d.in[L.d.in.length - 1], n = Math.hypot(j[0], j[1]) || 1;
+  return stage3ZoneWorld(z, [j[0] + j[0] / n * 44, j[1] + j[1] / n * 44]);
+}
+function stage3ZoneCollision(pbl) {
+  const z = g_s3.zone; if (!z || z.phase !== 'play') return;
+  for (const L of z.lines) {
+    if (L.cool > 0 || !stage3ZoneLineVisible(z, L)) continue;
+    const p = stage3ZonePtrPos(z, L), it = stage3PtrObj(p.x, p.y);
+    for (const b of pbl().slice()) if (!b._deleted && b.CollisionItem(it)) { L.sel ^= 1; L.cool = S3_POINTER_COOL; L.flash = 12; SETask.PlaySE(SE_SELECT); break; }
   }
-  place() {
-    const z = this.m_z, px = this.m_position.x, py = this.m_position.y;
-    this.m_position.x = z.cx + this.m_r * cos(this.m_a); this.m_position.y = z.cy + this.m_r * sin(this.m_a);
-    this.m_angle = atan2(this.m_position.y - py, this.m_position.x - px) + ANGLE_RIGHT;
+}
+function stage3RenderZone() {
+  const z = g_s3 && g_s3.zone; if (!z || g_lineCount !== LINE_4_1 || z.phase !== 'play') return;
+  const wx = g_worldPos.x, wy = g_worldPos.y, S = p => [z.cx + p[0] - wx, z.cy + p[1] - wy];
+  const poly = (pts, alpha) => {
+    SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
+    for (let i = 0; i + 1 < pts.length; i++) { const a = S(pts[i]), b = S(pts[i + 1]); DrawLine(a[0], a[1], b[0], b[1], 0xff00ff, 2); }
+    for (const p of pts) { const a = S(p); DrawCircle(a[0], a[1], 5, 0xff00ff, true); }
+  };
+  for (const L of z.lines) {
+    if (!stage3ZoneLineVisible(z, L)) continue;
+    const j = L.d.in[L.d.in.length - 1], hit = stage3ZoneHits(L);
+    const on = hit ? L.d.hit : L.d.miss, off = hit ? L.d.miss : L.d.hit;
+    poly(L.d.in, 255); poly([j, ...off], 70); poly([j, ...on], 255);
+    SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+    const p = stage3ZonePtrPos(z, L), n = on[0];
+    stage3DrawPointer(p.x - wx, p.y - wy, atan2(n[1] - j[1], n[0] - j[0]), L.cool <= 0, L.flash); // 矢印は今の向き
+  }
+}
+// ピンクの敵（中ボス）：紫のラインに沿って進む。分かれ目でそのときの向きの道へ。道の終わりで消える（コンボは切れない）
+class Enemy15 extends Enemy {
+  constructor(z, L, life) {
+    super(); this.m_life = life; this.m_size = 30; this.m_enemyType = -1; this.m_enemyProperty = ENEMY_PROPERTY_2;
+    this.m_z = z; this.m_line = L; this.m_pts = L.d.in.map(p => stage3ZoneWorld(z, p)); this.m_i = 1; this.m_branched = false;
+    const p0 = this.m_pts[0]; this.m_position.x = p0.x; this.m_position.y = p0.y;
   }
   Exec() {
     if (enemyDeathStep(this)) return;
-    const tr = GetTimeRate();
-    this.m_r += this.m_in * S3_ZONE_E_VR * tr;
-    if (this.m_r <= S3_ZONE_E_RMIN) { this.m_r = S3_ZONE_E_RMIN; this.m_in = 1; }
-    if (this.m_r >= S3_ZONE_E_RMAX) { this.m_r = S3_ZONE_E_RMAX; this.m_in = -1; }
-    this.m_a += this.m_spin * S3_ZONE_E_VT / Math.max(this.m_r, 40) * tr;
-    this.place();
+    let step = S3_ZONE_E_V * GetTimeRate();
+    while (step > 0) {
+      if (this.m_i >= this.m_pts.length) {
+        if (this.m_branched) { this.destroy(); return; } // 道の終わり（画面の外）
+        const L = this.m_line, hit = stage3ZoneHits(L); this.m_branched = true;
+        for (const p of (hit ? L.d.hit : L.d.miss)) this.m_pts.push(stage3ZoneWorld(this.m_z, p));
+      }
+      const t = this.m_pts[this.m_i], dx = t.x - this.m_position.x, dy = t.y - this.m_position.y, d = Math.hypot(dx, dy);
+      if (d <= step) { this.m_position.x = t.x; this.m_position.y = t.y; step -= d; this.m_i++; }
+      else { this.m_position.x += dx / d * step; this.m_position.y += dy / d * step; this.m_angle = atan2(dy, dx) + ANGLE_RIGHT; step = 0; }
+    }
   }
   Render(res) { enemyStdRender(this, res, ENEMY_MIDDLE); }
 }
@@ -3969,7 +3998,7 @@ EnemyManagerTask.prototype.ReadStageData4 = function () {
   // 分岐C（狭い）
   OB(L, -6650); OB(L, -6950); OB(L, -7250);
   for (let k = 0; k < 3; k++) { FL(720, -6650 - k * 200); FL(-80, -6750 - k * 200); }
-  // （中ボスの円の敵は stage3OrbitStep で出す）
+  // （中ボスの敵は stage3OrbitStep で出す）
   FL(-60, -8550);
   // 分岐D（狭い）：左は弾を撃つ敵、右は障害物の奥に武器
   SH(L, -9000); SH(L - 110, -9300); OB(R, -9050); OB(R, -9350); IT(R, -9500, ITEM_TYPE_RAND);
@@ -4026,7 +4055,7 @@ class StageTask extends Task {
       if (g_lineCount % 2 === 0) DrawLine(first.x - wx, first.y + 840.0 - wy, first.x - wx, first.y - wy, 0xFFFF00, LINE_SIZE);
       for (let i = idiv(g_lineCount, 2) * 2; i < g_lineCount + 1; i++) {
         if (i === LINE_4_2) continue; // v1.1.46：Stage3 後半は 2 本のレールを stage3RenderRails で描く
-        const L = g_LinePosList[i], zs = i === LINE_4_1 && g_s3 && g_s3.zone ? g_s3.zone.entryIdx : -1; // v1.1.53：中ボスの円の入口 → 出口は線を引かない（円を描く）
+        const L = g_LinePosList[i], zs = -1; // v1.1.56：中ボスは入口 → 中心も線を引く（v1.1.53〜55 は円を描くため引かなかった）
         for (let k = 0; k + 1 < L.length; k++) if (k !== zs) DrawLine(L[k].x - wx, L[k].y - wy, L[k + 1].x - wx, L[k + 1].y - wy, GetColor(255, 255, 0), LINE_SIZE);
       }
     }
